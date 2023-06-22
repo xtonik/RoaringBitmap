@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit;
 @Fork(value = 1, jvmArgsPrepend = {"--illegal-access=warn"})
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
-@OutputTimeUnit(TimeUnit.MICROSECONDS)
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @Warmup(iterations = 3, timeUnit = TimeUnit.MILLISECONDS, time = 1000)
 @Measurement(iterations = 5, timeUnit = TimeUnit.MILLISECONDS, time = 1000)
 public class ShiftByNumberMod8Benchmark {
