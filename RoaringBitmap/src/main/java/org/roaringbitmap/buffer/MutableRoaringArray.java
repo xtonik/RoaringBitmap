@@ -288,7 +288,7 @@ public final class MutableRoaringArray implements Cloneable, Externalizable, Poi
       keys[k] = Character.reverseBytes(in.readChar());
       cardinalities[k] = 1 + (0xFFFF & Character.reverseBytes(in.readChar()));
       isBitmap[k] = cardinalities[k] > MappeableArrayContainer.DEFAULT_MAX_SIZE;
-      if (bitmapOfRunContainers != null && (bitmapOfRunContainers[k / 8] & (1 << (k % 8))) != 0) {
+      if (bitmapOfRunContainers != null && (bitmapOfRunContainers[k / 8] & (1 << (k & 7))) != 0) {
         isBitmap[k] = false;
       }
     }
@@ -308,7 +308,7 @@ public final class MutableRoaringArray implements Cloneable, Externalizable, Poi
         }
         val = new MappeableBitmapContainer(bitmapArray, cardinalities[k]);
       } else if (bitmapOfRunContainers != null
-          && ((bitmapOfRunContainers[k / 8] & (1 << (k % 8))) != 0)) {
+          && ((bitmapOfRunContainers[k / 8] & (1 << (k & 7))) != 0)) {
         int nbrruns = (Character.reverseBytes(in.readChar()));
         final CharBuffer charArray = CharBuffer.allocate(2 * nbrruns);
         for (int l = 0; l < charArray.limit(); ++l) {
@@ -674,7 +674,7 @@ public final class MutableRoaringArray implements Cloneable, Externalizable, Poi
       byte[] bitmapOfRunContainers = new byte[(size + 7) / 8];
       for (int i = 0; i < size; ++i) {
         if (this.values[i] instanceof MappeableRunContainer) {
-          bitmapOfRunContainers[i / 8] |= (1 << (i % 8));
+          bitmapOfRunContainers[i / 8] |= (1 << (i & 7));
         }
       }
       out.write(bitmapOfRunContainers);

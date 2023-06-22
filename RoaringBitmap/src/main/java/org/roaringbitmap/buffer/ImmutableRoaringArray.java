@@ -427,7 +427,7 @@ public final class ImmutableRoaringArray implements PointableRoaringArray {
   private boolean isRunContainer(int i, boolean hasrun) {
     if (hasrun) { // info is in the buffer
       int j = buffer.get(startofrunbitmap + i / 8);
-      int mask = 1 << (i % 8);
+      int mask = 1 << (i & 7);
       return (j & mask) != 0;
     } else {
       return false;
