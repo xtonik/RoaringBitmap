@@ -2941,7 +2941,7 @@ public class RoaringBitmap implements Cloneable, Serializable, Iterable<Integer>
       contnbr = cardinality;
       // we can't have more containers than we have values
     }
-    final long headermax = Math.max(8, 4 + (contnbr + 7) / 8) + 8 * contnbr;
+    final long headermax = Math.max(8, (contnbr + 7 + 32) >>> 3) + 8 * contnbr;
     final long valsarray = 2 * cardinality;
     final long valsbitmap = contnbr * 8192;
     final long valsbest = Math.min(valsarray, valsbitmap);

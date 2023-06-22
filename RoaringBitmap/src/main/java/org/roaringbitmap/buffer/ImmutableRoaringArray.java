@@ -330,7 +330,7 @@ public final class ImmutableRoaringArray implements PointableRoaringArray {
         // we do it the hard way
         return getOffsetContainerSlow(k, true);
       }
-      return buffer.getInt(4 + 4 * this.size + ((this.size + 7) / 8) + 4 * k);
+      return buffer.getInt((33 * this.size + 7 + 32) >>> 3 + 4 * k);
     } else {
       return buffer.getInt(4 + 4 + 4 * this.size + 4 * k);
     }
@@ -356,7 +356,7 @@ public final class ImmutableRoaringArray implements PointableRoaringArray {
 
   private int getStartOfKeys() {
     if (hasRunCompression()) { // info is in the buffer
-      return 4 + ((this.size + 7) / 8);
+      return (this.size + 7 + 32) >>> 3;
     } else {
       return 8;
     }
@@ -405,9 +405,9 @@ public final class ImmutableRoaringArray implements PointableRoaringArray {
   protected int headerSize(boolean hasrun) {
     if (hasrun) {
       if (size < MutableRoaringArray.NO_OFFSET_THRESHOLD) {// for small bitmaps, we omit the offsets
-        return 4 + (size + 7) / 8 + 4 * size;
+        return (33 * size + 7 + 32) >>> 3;
       }
-      return 4 + (size + 7) / 8 + 8 * size;// - 4 because we pack the size with the cookie
+      return (65 * size + 7 + 32) >>> 3;// - 4 because we pack the size with the cookie
     } else {
       return 4 + 4 + 8 * size;
     }

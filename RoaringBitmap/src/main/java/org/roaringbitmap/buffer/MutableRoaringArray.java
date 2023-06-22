@@ -599,9 +599,9 @@ public final class MutableRoaringArray implements Cloneable, Externalizable, Poi
   protected int headerSize() {
     if (hasRunCompression()) {
       if (size < NO_OFFSET_THRESHOLD) {// for small bitmaps, we omit the offsets
-        return 4 + (size + 7) / 8 + 4 * size;
+        return (33 * size + 7 + 32) >>> 3;
       }
-      return 4 + (size + 7) / 8 + 8 * size;// - 4 because we pack the size with the cookie
+      return (65 * size + 7 + 32) >>> 3;// - 4 because we pack the size with the cookie
     } else {
       return 4 + 4 + 8 * size;
     }
