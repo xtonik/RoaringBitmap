@@ -68,7 +68,7 @@ public class SelectBenchmark {
   public static int selectBitPosition(long w, int j) {
     int seen = 0;
     // Divide 64bit
-    int part = (int) (w & 0xFFFFFFFF);
+    int part = (int) w;
     int n = Integer.bitCount(part);
     if (n <= j) {
       part = (int) (w >>> 32);
@@ -118,7 +118,7 @@ public class SelectBenchmark {
    * @return position of jth true bit in w
    */
   public static int select(long w, int j) {
-    int part1 = (int) (w & 0xFFFFFFFF);
+    int part1 = (int) w;
     int wfirsthalf = Integer.bitCount(part1);
     if (wfirsthalf > j) {
       return select(part1, j);

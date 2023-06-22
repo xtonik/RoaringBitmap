@@ -721,7 +721,7 @@ public class MutableRoaringBitmap extends ImmutableRoaringBitmap
             break main;
           }
           s1 = x1.highLowContainer.getKeyAtIndex(pos1);
-        } else if (s1 - s2 > 0) {
+        } else {
           answer.getMappeableRoaringArray().appendCopy(x2.highLowContainer.getKeyAtIndex(pos2),
               x2.highLowContainer.getContainerAtIndex(pos2));
           pos2++;
