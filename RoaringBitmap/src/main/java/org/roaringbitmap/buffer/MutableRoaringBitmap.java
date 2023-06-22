@@ -399,7 +399,7 @@ public class MutableRoaringBitmap extends ImmutableRoaringBitmap
 
 
   protected static void rangeSanityCheck(final long rangeStart, final long rangeEnd) {
-    if (rangeStart < 0 || rangeStart > (1L << 32)-1) {
+    if ((rangeStart & (~0L << 32)) != 0) {
       throw new IllegalArgumentException("rangeStart="+ rangeStart
                                          +" should be in [0, 0xffffffff]");
     }
