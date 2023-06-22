@@ -57,12 +57,9 @@ public class Node256 extends Node {
   public int getMinPos() {
     for (int i = 0; i < 4; i++) {
       long longVal = bitmapMask[i];
-      int v = Long.numberOfTrailingZeros(longVal);
-      if (v == 64) {
-        continue;
-      } else {
-        int res = i * 64 + v;
-        return res;
+      if (longVal != 0) {
+        int v = Long.numberOfTrailingZeros(longVal);
+        return i * 64 + v;
       }
     }
     return ILLEGAL_IDX;
@@ -95,12 +92,9 @@ public class Node256 extends Node {
   public int getMaxPos() {
     for (int i = 3; i >= 0; i--) {
       long longVal = bitmapMask[i];
-      int v = Long.numberOfLeadingZeros(longVal);
-      if (v == 64) {
-        continue;
-      } else {
-        int res = i * 64 + (63 - v);
-        return res;
+      if (longVal != 0) {
+        int v = Long.numberOfLeadingZeros(longVal);
+        return i * 64 + (63 - v);
       }
     }
     return ILLEGAL_IDX;
