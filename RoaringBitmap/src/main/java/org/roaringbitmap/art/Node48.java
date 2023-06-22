@@ -90,9 +90,10 @@ public class Node48 extends Node {
   @Override
   public int getNextLargerPos(int pos) {
     if (pos == ILLEGAL_IDX) {
-      pos = -1;
+      pos = 0;
+    } else {
+      pos++;
     }
-    pos++;
     int i = pos >>> INDEX_SHIFT;
     for (; i < LONGS_USED; i++) {
       long longv = childIndex[i];
@@ -141,9 +142,10 @@ public class Node48 extends Node {
   @Override
   public int getNextSmallerPos(int pos) {
     if (pos == ILLEGAL_IDX) {
-      pos = 256;
+      pos = 255;
+    } else {
+      pos--;
     }
-    pos--;
     int i = pos >>> INDEX_SHIFT;
     for (; i >= 0 && i < LONGS_USED; i--) {
       long longv = childIndex[i];

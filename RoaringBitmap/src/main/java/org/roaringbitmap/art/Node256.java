@@ -109,12 +109,12 @@ public class Node256 extends Node {
   @Override
   public int getNextSmallerPos(int pos) {
     if (pos == ILLEGAL_IDX) {
-      pos = 256;
-    }
-    if (pos == 0) {
+      pos = 255;
+    } else if (pos == 0) {
       return ILLEGAL_IDX;
+    } else {
+      pos--;
     }
-    pos--;
     int longPos = pos >>> 6;
     long longVal = bitmapMask[longPos] & (LONG_MASK >>> -(pos + 1));
     while (true) {
