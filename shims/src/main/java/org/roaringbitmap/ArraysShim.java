@@ -56,9 +56,6 @@ public class ArraysShim {
         break;
       }
     }
-    if (!foundMismatch && aLength == bLength) {
-      return -1;
-    }
-    return (!foundMismatch && aLength != bLength) ? length : i;
+    return foundMismatch ? i : (aLength == bLength ? -1 : length);
   }
 }
