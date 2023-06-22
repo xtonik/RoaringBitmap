@@ -11,8 +11,10 @@ import java.util.BitSet;
  *
  */
 public class BitSetUtil {
-  // todo: add a method to convert a RoaringBitmap to a BitSet using BitSet.valueOf
-
+  // todo: add a method to convert a RoaringBitmap to a BitSet using BitSet.valueOf xxx
+  // ImmutableRoaringBitmap rb;
+  // long[] longs = rb.stream().mapToLong(x -> x).toArray();
+  // BitSet bs = BitSet.valueOf(longs);
   // a block consists has a maximum of 1024 words, each representing 64 bits,
   // thus representing at maximum 65536 bits
   static final private int BLOCK_LENGTH = BitmapContainer.MAX_CAPACITY / Long.SIZE; //

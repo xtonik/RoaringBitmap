@@ -18,7 +18,9 @@ import static java.lang.Long.numberOfTrailingZeros;
  */
 public class BufferBitSetUtil {
   // todo: add a method to convert an ImmutableRoaringBitmap to a BitSet using BitSet.valueOf
-
+  // ImmutableRoaringBitmap rb;
+  // long[] longs = rb.stream().mapToLong(x -> x).toArray();
+  // BitSet bs = BitSet.valueOf(longs);
   // a block consists has a maximum of 1024 words, each representing 64 bits,
   // thus representing at maximum 65536 bits
   static final private int BLOCK_LENGTH = MappeableBitmapContainer.MAX_CAPACITY / Long.SIZE; //
