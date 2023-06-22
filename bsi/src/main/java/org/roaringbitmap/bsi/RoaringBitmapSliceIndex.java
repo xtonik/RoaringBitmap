@@ -448,8 +448,8 @@ public class RoaringBitmapSliceIndex implements BitmapSliceIndex {
     long count = foundSet.getLongCardinality();
 
     Long sum = IntStream.range(0, this.bitCount())
-        .mapToLong(x -> (long) (1 << x) * RoaringBitmap.andCardinality(this.bA[x], foundSet))
-        .sum();
+        .mapToLong(x -> (1L << x) * RoaringBitmap.andCardinality(this.bA[x], foundSet))
+        .sum();// TODO duplicate code
 
     return Pair.newPair(sum, count);
   }
