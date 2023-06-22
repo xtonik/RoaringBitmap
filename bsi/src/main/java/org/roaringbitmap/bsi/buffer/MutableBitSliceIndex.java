@@ -336,9 +336,7 @@ public class MutableBitSliceIndex extends BitSliceIndexBase implements BitmapSli
 
   public ImmutableBitSliceIndex toImmutableBitSliceIndex() {
     ImmutableRoaringBitmap[] ibA = new ImmutableRoaringBitmap[this.bA.length];
-    for (int i = 0; i < this.bA.length; i++) {
-      ibA[i] = this.bA[i];
-    }
+    System.arraycopy(this.bA, 0, ibA, 0, this.bA.length);
 
     ImmutableBitSliceIndex bsi = new ImmutableBitSliceIndex(
         this.maxValue, this.minValue, ibA, this.ebM);
