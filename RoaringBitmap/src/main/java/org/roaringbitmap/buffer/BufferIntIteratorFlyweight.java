@@ -112,11 +112,12 @@ public class BufferIntIteratorFlyweight implements PeekableIntIterator {
 
   @Override
   public void advanceIfNeeded(int minval) {
-    while (hasNext() && ((hs >>> 16) < (minval >>> 16))) {
+    int minValHigh = minval >>> 16;
+    while (hasNext() && (hs >>> 16 < minValHigh)) {
       ++pos;
       nextContainer();
     }
-    if (hasNext() && ((hs >>> 16) == (minval >>> 16))) {
+    if (hasNext() && (hs >>> 16 == minValHigh)) {
       iter.advanceIfNeeded(BufferUtil.lowbits(minval));
       if (!iter.hasNext()) {
         ++pos;

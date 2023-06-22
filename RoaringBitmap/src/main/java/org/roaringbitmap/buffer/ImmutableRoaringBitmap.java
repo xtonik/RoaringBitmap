@@ -129,11 +129,12 @@ public class ImmutableRoaringBitmap
 
     @Override
     public void advanceIfNeeded(int minval) {
-      while (hasNext() && ((hs >>> 16) < (minval >>> 16))) {
+      int minValHigh = minval >>> 16;
+      while (hasNext() && (hs >>> 16 < minValHigh)) {
         cp.advance();
         nextContainer();
       }
-      if (ok && ((hs >>> 16) == (minval >>> 16))) {
+      if (ok && (hs >>> 16 == minValHigh)) {
         iter.advanceIfNeeded(lowbits(minval));
         if (!iter.hasNext()) {
           cp.advance();
