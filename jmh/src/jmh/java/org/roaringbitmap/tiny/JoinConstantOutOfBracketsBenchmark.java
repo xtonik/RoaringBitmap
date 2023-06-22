@@ -5,6 +5,7 @@ import org.openjdk.jmh.infra.Blackhole;
 
 import java.util.concurrent.TimeUnit;
 
+@Fork(value = 1, jvmArgsPrepend = {"--illegal-access=warn"})
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Benchmark)
 @Warmup(iterations = 3, timeUnit = TimeUnit.MILLISECONDS, time = 1000)
