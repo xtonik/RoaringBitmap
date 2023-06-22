@@ -90,7 +90,7 @@ class RoaringIntPacking {
   }
 
   /** the constant 2^64 */
-  private static final BigInteger TWO_64 = BigInteger.ONE.shiftLeft(64);
+  private static final BigInteger TWO_64 = BigInteger.ZERO.setBit(64);
 
   /**
    * JDK8 Long.toUnsignedString was too complex to backport. Go for a slow version relying on
@@ -98,10 +98,11 @@ class RoaringIntPacking {
    */
   // https://stackoverflow.com/questions/7031198/java-signed-long-to-unsigned-long-string
   static String toUnsignedString(long l) {
-    BigInteger b = BigInteger.valueOf(l);
-    if (b.signum() < 0) {
-      b = b.add(TWO_64);
+    if (l < 0) {
+      BigInteger b = BigInteger.valueOf(-l).setBit(64);
+      return b.toString();
+    } else {
+      return Long.toString(l);
     }
-    return b.toString();
   }
 }
