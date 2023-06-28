@@ -1054,4 +1054,50 @@ public class RangeBitmapTest {
 
     abstract LongSupplier of(long seed, double... params);
   }
+
+  public static void printRoaringBitmap(String bitmapInfo, RoaringBitmap RBM) {
+    System.out.printf("\n" + bitmapInfo + " roaring bitmap values: ");
+    for (int i : RBM) {
+      System.out.printf("%d ", i);
+    }
+  }
+
+  @Test
+  public void providedTest() {
+    System.out.printf("--------Range Bitmap Experiments1--------");
+    RangeBitmap.Appender appender1 = RangeBitmap.appender(5_000L);
+    appender1.add(1L);
+    appender1.add(2L);
+    ByteBuffer bb = ByteBuffer.allocate(appender1.serializedSizeInBytes());
+    // FIXME flush() called within serializedSizeInBytes() causes Appender's damage
+    //RangeBitmap oldRangeBitmap = appender1.build(bb);
+    //RoaringBitmap oldlte5Test = oldRangeBitmap.lte(5);
+    //printRoaringBitmap("lte5 old", oldlte5Test);
+
+    // insert more numbers
+    appender1.add(3L);
+    appender1.add(4L);
+    appender1.add(5L);
+    RangeBitmap newRangeBitmap = appender1.build();
+    RoaringBitmap newLte5Test = newRangeBitmap.lte(5);
+    printRoaringBitmap("lte5 new", newLte5Test);
+
+    RoaringBitmap newGte3Test = newRangeBitmap.gte(3);
+    printRoaringBitmap("gte3 new", newGte3Test);
+
+    RoaringBitmap newGte4Test = newRangeBitmap.gte(4);
+    printRoaringBitmap("gte4 new", newGte4Test);
+
+    System.out.printf("\n--------Range Bitmap Experiments2--------");
+    RangeBitmap.Appender appender2 = RangeBitmap.appender(5_000L);
+    for (long i = 1; i < 6; i++) {
+      appender2.add(i);
+    }
+    RangeBitmap test2RangeBitmap = appender2.build();
+    RoaringBitmap gte4 = test2RangeBitmap.gte(4);
+    printRoaringBitmap("gte4 ", gte4);
+
+    RoaringBitmap lte5 = test2RangeBitmap.lte(5);
+    printRoaringBitmap("lte5 ", lte5);
+  }
 }
