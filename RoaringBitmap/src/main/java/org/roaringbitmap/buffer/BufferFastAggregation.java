@@ -4,6 +4,7 @@
 
 package org.roaringbitmap.buffer;
 
+import org.roaringbitmap.ArrayUtil;
 import org.roaringbitmap.Util;
 
 import java.nio.CharBuffer;
@@ -49,7 +50,7 @@ public final class BufferFastAggregation {
       try {
         return workShyAnd(aggregationBuffer, bitmaps);
       } finally {
-        Arrays.fill(aggregationBuffer, 0L);
+        ArrayUtil.resetBits(aggregationBuffer);
       }
     }
     return naive_and(bitmaps);
@@ -82,7 +83,7 @@ public final class BufferFastAggregation {
       try {
         return workShyAnd(aggregationBuffer, bitmaps);
       } finally {
-        Arrays.fill(aggregationBuffer, 0L);
+        ArrayUtil.resetBits(aggregationBuffer);
       }
     }
     return new MutableRoaringBitmap();
@@ -475,7 +476,7 @@ public final class BufferFastAggregation {
             new MutableRoaringArray(keys, new MappeableContainer[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       MappeableContainer[] slice = containers[i];
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       MappeableContainer tmp = new MappeableBitmapContainer(LongBuffer.wrap(words), -1);
       for (MappeableContainer container : slice) {
         MappeableContainer and = tmp.iand(container);
@@ -557,7 +558,7 @@ public final class BufferFastAggregation {
             new MutableRoaringArray(keys, new MappeableContainer[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       MappeableContainer[] slice = containers[i];
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       MappeableContainer tmp = new MappeableBitmapContainer(LongBuffer.wrap(words), -1);
       for (MappeableContainer container : slice) {
         MappeableContainer and = tmp.iand(container);
@@ -612,7 +613,7 @@ public final class BufferFastAggregation {
     LongBuffer longBuffer = LongBuffer.wrap(words);
     int cardinality = 0;
     for (char key : keys) {
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       MappeableContainer tmp = new MappeableBitmapContainer(longBuffer, -1);
       for (ImmutableRoaringBitmap bitmap : bitmaps) {
         int index = bitmap.highLowContainer.getIndex(key);
@@ -657,7 +658,7 @@ public final class BufferFastAggregation {
     LongBuffer longBuffer = LongBuffer.wrap(words);
     int cardinality = 0;
     for (char key : keys) {
-      Arrays.fill(words, 0);
+      ArrayUtil.resetBits(words);
       MappeableContainer tmp = new MappeableBitmapContainer(longBuffer, -1);
       for (ImmutableRoaringBitmap bitmap : bitmaps) {
         int index = bitmap.highLowContainer.getIndex(key);
@@ -730,7 +731,7 @@ public final class BufferFastAggregation {
             new MutableRoaringArray(keys, new MappeableContainer[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       char MatchingKey = keys[i];
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       MappeableContainer tmp = new MappeableBitmapContainer(LongBuffer.wrap(words), -1);
       for(ImmutableRoaringBitmap bitmap: bitmaps) {
         int idx = bitmap.highLowContainer.getIndex(MatchingKey);

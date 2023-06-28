@@ -1,13 +1,13 @@
 package org.roaringbitmap.aggregation;
 
 import org.openjdk.jmh.annotations.*;
+import org.roaringbitmap.ArrayUtil;
 import org.roaringbitmap.FastAggregation;
 import org.roaringbitmap.RoaringBitmap;
 import org.roaringbitmap.RoaringBitmapWriter;
 import org.roaringbitmap.buffer.BufferFastAggregation;
 import org.roaringbitmap.buffer.ImmutableRoaringBitmap;
 
-import java.util.Arrays;
 import java.util.SplittableRandom;
 
 public class FastAggregationRLEStressTest {
@@ -91,13 +91,13 @@ public class FastAggregationRLEStressTest {
 
   @Benchmark
   public RoaringBitmap andMemoryShy(BitmapState state) {
-    Arrays.fill(state.buffer,0);
+    ArrayUtil.resetBits(state.buffer);
     return FastAggregation.workAndMemoryShyAnd(state.buffer, state.bitmaps);
   }
 
   @Benchmark
   public ImmutableRoaringBitmap andBufferMemoryShy(BitmapState state) {
-    Arrays.fill(state.buffer,0);
+    ArrayUtil.resetBits(state.buffer);
     return BufferFastAggregation.workAndMemoryShyAnd(state.buffer, state.bufferBitmaps);
   }
 

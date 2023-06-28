@@ -112,7 +112,7 @@ public class SeededTestData {
   private static int[] createSorted16BitInts(int howMany, SplittableRandom random) {
     // we can have at most 65536 keys in a RoaringBitmap
     long[] bitset = bits.get();
-    Arrays.fill(bitset, 0L);
+    ArrayUtil.resetBits(bitset);
     int consumed = 0;
     while (consumed < howMany) {
       int value = random.nextInt(1 << 16);

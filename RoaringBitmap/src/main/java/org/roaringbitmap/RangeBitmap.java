@@ -688,7 +688,7 @@ public final class RangeBitmap {
           }
         }
         if (!empty) {
-          Arrays.fill(bits, 0L);
+          ArrayUtil.resetBits(bits);
           empty = true;
         }
       } else {
@@ -696,7 +696,7 @@ public final class RangeBitmap {
         // fill the buffer, otherwise copy the slice
         if ((threshold & 1) == 1) {
           if (remaining >= 0x10000) {
-            Arrays.fill(bits, -1L);
+            ArrayUtil.setBits(bits);
           } else {
             setBitmapRange(bits, 0, (int) remaining);
             if (!empty) {
@@ -709,7 +709,7 @@ public final class RangeBitmap {
           empty = false;
         } else {
           if (!empty) {
-            Arrays.fill(bits, 0L);
+            ArrayUtil.resetBits(bits);
             empty = true;
           }
           if ((containerMask & 1) == 1) {
@@ -1289,7 +1289,7 @@ public final class RangeBitmap {
 
     public void clear() {
       if (!empty) {
-        Arrays.fill(bits, 0L);
+        ArrayUtil.resetBits(bits);
         empty = true;
         full = false;
       }
@@ -1297,7 +1297,7 @@ public final class RangeBitmap {
 
     public void fill() {
       if (!full) {
-        Arrays.fill(bits, -1L);
+        ArrayUtil.setBits(bits);
         empty = false;
         full = true;
       }

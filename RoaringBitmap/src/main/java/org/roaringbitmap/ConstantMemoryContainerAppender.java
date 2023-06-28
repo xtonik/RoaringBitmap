@@ -141,7 +141,7 @@ public class ConstantMemoryContainerAppender<T extends BitmapDataProvider
     if (dirty) {
       assert currentKey <= 0xFFFF;
       underlying.append((char) currentKey, chooseBestContainer());
-      Arrays.fill(bitmap, 0L);
+      ArrayUtil.resetBits(bitmap);
       dirty = false;
       return 1;
     }

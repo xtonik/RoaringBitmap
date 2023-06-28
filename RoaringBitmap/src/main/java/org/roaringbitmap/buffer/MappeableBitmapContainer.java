@@ -350,9 +350,7 @@ public final class MappeableBitmapContainer extends MappeableContainer implement
     if (cardinality != 0) {
       cardinality = 0;
       int len = this.bitmap.limit();
-      for (int k = 0; k < len; ++k) {
-        bitmap.put(k, 0);
-      }
+      ArrayUtil.resetBits(bitmap.array(), 0, len);
     }
   }
 

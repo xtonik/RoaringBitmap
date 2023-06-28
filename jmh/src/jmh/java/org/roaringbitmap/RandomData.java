@@ -54,7 +54,7 @@ public class RandomData {
 
   private static int[] createSorted16BitInts(int howMany) {
     long[] bitset = bits.get();
-    Arrays.fill(bitset, 0L);
+    ArrayUtil.resetBits(bitset);
     int consumed = 0;
     while (consumed < howMany) {
       int value = RANDOM.nextInt(1 << 16);

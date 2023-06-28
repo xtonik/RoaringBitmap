@@ -482,9 +482,7 @@ public final class Util {
       return;
     }
     bitmap[firstword] &= ~(~0L << start);
-    for (int i = firstword + 1; i < endword; i++) {
-      bitmap[i] = 0;
-    }
+    ArrayUtil.resetBits(bitmap, firstword + 1, endword - firstword - 1);
     bitmap[endword] &= ~(~0L >>> -end);
 
   }
@@ -507,7 +505,7 @@ public final class Util {
         bitmap[lastWordIndex] &= word;
         cardinality += Long.bitCount(bitmap[lastWordIndex]);
         word = 0L;
-        Arrays.fill(bitmap, lastWordIndex + 1, wordIndex, 0L);
+        ArrayUtil.resetBits(bitmap, lastWordIndex + 1, wordIndex);
         lastWordIndex = wordIndex;
       }
       word |= 1L << array[i];
@@ -517,7 +515,7 @@ public final class Util {
       cardinality += Long.bitCount(bitmap[lastWordIndex]);
     }
     if (wordIndex < bitmap.length) {
-      Arrays.fill(bitmap, wordIndex + 1, bitmap.length, 0L);
+      ArrayUtil.resetBits(bitmap, wordIndex + 1, bitmap.length);
     }
     return cardinality;
   }
@@ -592,9 +590,7 @@ public final class Util {
       return;
     }
     bitmap[firstword] |= ~0L << start;
-    for (int i = firstword + 1; i < endword; i++) {
-      bitmap[i] = ~0L;
-    }
+    ArrayUtil.setBits(bitmap, firstword + 1, endword - firstword - 1);
     bitmap[endword] |= ~0L >>> -end;
   }
 

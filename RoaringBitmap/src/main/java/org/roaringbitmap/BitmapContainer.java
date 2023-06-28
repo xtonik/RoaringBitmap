@@ -277,7 +277,7 @@ public final class BitmapContainer extends Container implements Cloneable {
   public void clear() {
     if (cardinality != 0) {
       cardinality = 0;
-      Arrays.fill(bitmap, 0);
+      ArrayUtil.resetBits(bitmap);
     }
   }
 

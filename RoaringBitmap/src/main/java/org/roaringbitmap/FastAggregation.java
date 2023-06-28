@@ -56,7 +56,7 @@ public final class FastAggregation {
       try {
         return workShyAnd(aggregationBuffer, bitmaps);
       } finally {
-        Arrays.fill(aggregationBuffer, 0L);
+        ArrayUtil.resetBits(aggregationBuffer);
       }
     }
     return naive_and(bitmaps);
@@ -394,7 +394,7 @@ public final class FastAggregation {
             new RoaringArray(keys, new Container[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       Container[] slice = containers[i];
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       Container tmp = new BitmapContainer(words, -1);
       for (Container container : slice) {
         Container and = tmp.iand(container);
@@ -437,7 +437,7 @@ public final class FastAggregation {
     }
     int cardinality = 0;
     for (int i = 0; i < numKeys; i++) {
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       Container tmp = new BitmapContainer(words, -1);
       for (RoaringBitmap bitmap : bitmaps) {
         int index = bitmap.highLowContainer.getIndex(keys[i]);
@@ -481,7 +481,7 @@ public final class FastAggregation {
 
     int cardinality = 0;
     for (char key : keys) {
-      Arrays.fill(words, 0);
+      ArrayUtil.resetBits(words);
       Container tmp = new BitmapContainer(words, -1);
       for (RoaringBitmap bitmap : bitmaps) {
         int index = bitmap.highLowContainer.getIndex(key);
@@ -545,7 +545,7 @@ public final class FastAggregation {
             new RoaringArray(keys, new Container[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       char MatchingKey = keys[i];
-      Arrays.fill(words, -1L);
+      ArrayUtil.setBits(words);
       Container tmp = new BitmapContainer(words, -1);
       for(RoaringBitmap bitmap: bitmaps) {
         int idx = bitmap.highLowContainer.getIndex(MatchingKey);

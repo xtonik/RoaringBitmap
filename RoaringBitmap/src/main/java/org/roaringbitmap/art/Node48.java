@@ -6,8 +6,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.LongBuffer;
-import java.util.Arrays;
-import org.roaringbitmap.longlong.LongUtils;
+
+import org.roaringbitmap.ArrayUtil;
 
 public class Node48 extends Node {
 
@@ -24,7 +24,7 @@ public class Node48 extends Node {
 
   public Node48(int compressedPrefixSize) {
     super(NodeType.NODE48, compressedPrefixSize);
-    Arrays.fill(childIndex, INIT_LONG_VALUE);
+    ArrayUtil.setBits(childIndex);
   }
 
   @Override
