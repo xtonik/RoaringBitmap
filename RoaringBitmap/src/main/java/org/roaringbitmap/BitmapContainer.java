@@ -1781,14 +1781,25 @@ class BitmapContainerCharIterator implements PeekableCharIterator {
         w = bitmap[x];
       }
     }
-    while (hasNext() && ((peekNext()) < (minval))) {
-      next(); // could be optimized
-    }
+    nextToMoreThanValue(minval);
   }
 
   @Override
   public char peekNext() {
     return (char) (x * 64 + numberOfTrailingZeros(w));
+  }
+
+  protected void nextToMoreThanValue(int value) {
+    while (peekNext() < value) {
+      w &= (w - 1);
+      while (w == 0) {
+        ++x;
+        if (x == bitmap.length) {
+          return;
+        }
+        w = bitmap[x];
+      }
+    }
   }
 }
 
@@ -1833,9 +1844,7 @@ final class BitmapContainerCharRankIterator extends BitmapContainerCharIterator
         w = bitmap[x];
       }
     }
-    while (hasNext() && ((peekNext()) < (minval))) {
-      next(); // could be optimized
-    }
+    nextToMoreThanValue(minval);
   }
 
   @Override
@@ -1906,9 +1915,7 @@ final class ReverseBitmapContainerCharIterator implements PeekableCharIterator {
         word = bitmap[position];
       }
     }
-    while (hasNext() && ((peekNext()) > (maxval))) {
-      next(); // could be optimized
-    }
+    nextToLessThanValue(maxval);
   }
 
   @Override
@@ -1921,6 +1928,19 @@ final class ReverseBitmapContainerCharIterator implements PeekableCharIterator {
   public void remove() {
     // TODO: implement
     throw new RuntimeException("unsupported operation: remove");
+  }
+
+  private void nextToLessThanValue(int value) {
+    while (peekNext() > value) {
+      word &= (word - 1);
+      while (word == 0) {
+        ++position;
+        if (position == bitmap.length) {
+          return;
+        }
+        word = bitmap[position];
+      }
+    }
   }
 
   void wrap(long[] b) {

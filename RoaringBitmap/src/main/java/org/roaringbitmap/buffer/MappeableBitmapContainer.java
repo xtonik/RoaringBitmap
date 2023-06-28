@@ -2202,10 +2202,20 @@ final class MappeableBitmapContainerCharIterator implements PeekableCharIterator
         w = parent.bitmap.get(x);
       }
     }
-    while (hasNext() && (peekNext() < minval)) {
-      next(); // could be optimized
-    }
+    nextToMoreThanValue(minval);
+  }
 
+  protected void nextToMoreThanValue(int value) {
+    while (peekNext() < value) {
+      w &= (w - 1);
+      while (w == 0) {
+        ++x;
+        if (x == len) {
+          return;
+        }
+        w = parent.bitmap.get(x);
+      }
+    }
   }
 
   @Override
