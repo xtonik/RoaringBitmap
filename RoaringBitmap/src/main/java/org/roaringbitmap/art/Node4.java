@@ -114,9 +114,7 @@ public class Node4 extends Node {
     children[pos] = null;
     count--;
     key = IntegerUtil.shiftLeftFromSpecifiedPosition(key, pos, (4 - pos - 1));
-    for (; pos < count; pos++) {
-      children[pos] = children[pos + 1];
-    }
+    System.arraycopy(children, pos + 1, children, pos, count);
     if (count == 1) {
       //shrink to the child node
       Node child = children[0];
