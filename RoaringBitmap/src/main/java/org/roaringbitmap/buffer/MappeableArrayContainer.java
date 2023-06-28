@@ -226,9 +226,7 @@ public final class MappeableArrayContainer extends MappeableContainer implements
         // position to
         // the right
         // and put x in it's appropriate place
-        for (int k = cardinality; k > -loc - 1; --k) {
-          content.put(k, content.get(k - 1));
-        }
+        System.arraycopy(content.array(), -loc - 1, content.array(), -loc, cardinality + loc + 1);
         content.put(-loc - 1, x);
 
         ++cardinality;
@@ -515,15 +513,11 @@ public final class MappeableArrayContainer extends MappeableContainer implements
         // insertion : shift the elements > x by one position to
         // the right
         // and put x in it's appropriate place
-        for (int k = cardinality; k > -loc - 1; --k) {
-          content.put(k, content.get(k - 1));
-        }
+        System.arraycopy(content.array(), -loc - 1, content.array(), -loc, cardinality + loc + 1);
         content.put(-loc - 1, x);
         ++cardinality;
       } else {
-        for (int k = loc + 1; k < cardinality; --k) {
-          content.put(k - 1, content.get(k));
-        }
+        System.arraycopy(content.array(), loc + 1, content.array(), loc, cardinality - loc - 1);
         --cardinality;
       }
       return this;
