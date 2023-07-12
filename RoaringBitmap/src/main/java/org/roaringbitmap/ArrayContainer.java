@@ -867,10 +867,7 @@ public final class ArrayContainer extends Container implements Cloneable {
           "negateRange: outPos " + outPos + " whereas buffer.length=" + buffer.length);
     }
     // copy back from buffer...caller must ensure there is room
-    int i = startIndex;
-    for (char item : buffer) {
-      content[i++] = item;
-    }
+    System.arraycopy(buffer, 0, content, startIndex, buffer.length);
   }
 
   // shares lots of code with inot; candidate for refactoring
