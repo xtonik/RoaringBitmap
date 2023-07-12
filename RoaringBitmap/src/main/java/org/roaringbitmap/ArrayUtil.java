@@ -10,7 +10,7 @@ public class ArrayUtil {
   private static final int ALL_BITS_SET = ~0;
   private static final int ALL_BITS_UNSET = 0;
 
-  private static final int RECOMMENDED_NATURALS_MAX = 1 << 16 - 1;
+  private static final int RECOMMENDED_NATURALS_MAX = (1 << 16) - 1;
   private static long[] ZEROES, ONES;
   private static char[] NATURALS; // natural number series preceded by zero
 
