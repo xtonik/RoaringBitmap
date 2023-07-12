@@ -682,7 +682,7 @@ public final class BufferUtil {
         bitmap[lastWordIndex] &= word;
         cardinality += Long.bitCount(bitmap[lastWordIndex]);
         word = 0L;
-        ArrayUtil.resetBits(bitmap, lastWordIndex + 1, wordIndex);
+        ArrayUtil.resetBits(bitmap, lastWordIndex + 1, wordIndex - lastWordIndex - 1);
         lastWordIndex = wordIndex;
       }
       word |= 1L << array.get(i);
@@ -692,7 +692,7 @@ public final class BufferUtil {
       cardinality += Long.bitCount(bitmap[lastWordIndex]);
     }
     if (wordIndex < bitmap.length) {
-      ArrayUtil.resetBits(bitmap, wordIndex + 1, bitmap.length);
+      ArrayUtil.resetBits(bitmap, wordIndex + 1, bitmap.length - wordIndex - 1);
     }
     return cardinality;
   }
