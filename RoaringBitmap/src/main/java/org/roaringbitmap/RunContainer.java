@@ -2322,9 +2322,8 @@ public final class RunContainer extends Container implements Cloneable {
         int runStart = (this.getValue(rlepos));
         int runEnd = runStart + (this.getLength(rlepos));
 
-        for (int runValue = runStart; runValue <= runEnd; ++runValue) {
-          answer.content[answer.cardinality++] = (char) runValue;
-        }
+        ArrayUtil.copyNaturals(answer.content, answer.cardinality, runStart, runEnd + 1);
+        answer.cardinality += runEnd - runStart + 1;
       }
       return answer;
     }

@@ -85,13 +85,9 @@ public final class MappeableArrayContainer extends MappeableContainer implements
    * @param lastOfRun last index (range is exclusive)
    */
   public MappeableArrayContainer(final int firstOfRun, final int lastOfRun) {
-    // TODO: this can be optimized for performance
     final int valuesInRange = lastOfRun - firstOfRun;
     content = CharBuffer.allocate(valuesInRange);
-    char[] sarray = content.array();
-    for (int i = 0; i < valuesInRange; ++i) {
-      sarray[i] = (char) (firstOfRun + i);
-    }
+    ArrayUtil.copyNaturals(content.array(), 0, firstOfRun, lastOfRun);
     cardinality = valuesInRange;
   }
 
@@ -149,10 +145,7 @@ public final class MappeableArrayContainer extends MappeableContainer implements
     }
     BufferUtil.arraycopy(content, indexend, answer.content, indexstart + rangelength,
         cardinality - indexend);
-    char[] answerarray = answer.content.array();
-    for (int k = 0; k < rangelength; ++k) {
-      answerarray[k + indexstart] = (char) (begin + k);
-    }
+    ArrayUtil.copyNaturals(answer.content.array(), indexstart, begin, begin + rangelength);
     answer.cardinality = newcardinality;
     return answer;
   }
@@ -620,32 +613,14 @@ public final class MappeableArrayContainer extends MappeableContainer implements
     if (newcardinality >= this.content.limit()) {
       CharBuffer destination = CharBuffer.allocate(newcardinality);
       BufferUtil.arraycopy(content, 0, destination, 0, indexstart);
-      if (BufferUtil.isBackedBySimpleArray(content)) {
-        char[] destinationarray = destination.array();
-        for (int k = 0; k < rangelength; ++k) {
-          destinationarray[k + indexstart] = (char) (begin + k);
-        }
-      } else {
-        for (int k = 0; k < rangelength; ++k) {
-          destination.put(k + indexstart, (char) (begin + k));
-        }
-      }
+      ArrayUtil.copyNaturals(destination.array(), indexstart, begin, begin + rangelength);
       BufferUtil.arraycopy(content, indexend, destination, indexstart + rangelength, cardinality
           - indexend);
       this.content = destination;
     } else {
       BufferUtil.arraycopy(content, indexend, content, indexstart + rangelength, cardinality
           - indexend);
-      if (BufferUtil.isBackedBySimpleArray(content)) {
-        char[] contentarray = content.array();
-        for (int k = 0; k < rangelength; ++k) {
-          contentarray[k + indexstart] = (char) (begin + k);
-        }
-      } else {
-        for (int k = 0; k < rangelength; ++k) {
-          content.put(k + indexstart, (char) (begin + k));
-        }
-      }
+      ArrayUtil.copyNaturals(content.array(), indexstart, begin, begin + rangelength);
     }
     cardinality = newcardinality;
     return this;

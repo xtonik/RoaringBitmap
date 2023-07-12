@@ -2289,16 +2289,8 @@ public final class MappeableRunContainer extends MappeableContainer implements C
         int runStart = (this.getValue(rlepos));
         int runEnd = runStart + (this.getLength(rlepos));
         // next bit could potentially be faster, test
-        if (BufferUtil.isBackedBySimpleArray(answer.content)) {
-          char[] ba = answer.content.array();
-          for (int runValue = runStart; runValue <= runEnd; ++runValue) {
-            ba[answer.cardinality++] = (char) runValue;
-          }
-        } else {
-          for (int runValue = runStart; runValue <= runEnd; ++runValue) {
-            answer.content.put(answer.cardinality++, (char) runValue);
-          }
-        }
+        ArrayUtil.copyNaturals(answer.content.array(), answer.cardinality, runStart, runEnd + 1);
+        answer.cardinality += runEnd - runStart + 1;
       }
       return answer;
     }
