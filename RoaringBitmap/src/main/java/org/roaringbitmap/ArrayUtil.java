@@ -3,96 +3,110 @@ package org.roaringbitmap;
 import java.util.Arrays;
 
 public class ArrayUtil {
-    private static final int USE_ARRAYCOPY_MIN_SIZE = 7; // determined empirically via benchmarking
-    private static final int ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT = 1024; // ~ 8kB TODO what about pre-allocate more by default?
-    private static final int ALL_BITS_SET = ~0;
-    private static final int ALL_BITS_UNSET = 0;
+  private static final int USE_ARRAYCOPY_MIN_SIZE = 7; // determined empirically via benchmarking
 
-    private static final int RECOMMENDED_NATURALS_MIN = 0;
-    private static final int RECOMMENDED_NATURALS_MAX = 1 << 16 - 1;
-    private static long[] ZEROES, ONES;
-    private static char[] NATURALS; // natural number series preceded by zero
+  // TODO what about pre-allocate more by default?
+  private static final int ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT = 1024; // ~ 8kB
+  private static final int ALL_BITS_SET = ~0;
+  private static final int ALL_BITS_UNSET = 0;
 
-    static {
-        allocateOnes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
-        allocateZeroes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
-        allocateNaturals(0, 0);
+  private static final int RECOMMENDED_NATURALS_MAX = 1 << 16 - 1;
+  private static long[] ZEROES, ONES;
+  private static char[] NATURALS; // natural number series preceded by zero
+
+  static {
+    allocateOnes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
+    allocateZeroes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
+    allocateNaturals(0);
+  }
+
+  /** Allocates optimal length of constant array for filling array by natural numbers.
+   *
+  */
+  public static void allocateNaturalsOptimal() {
+    allocateNaturals(RECOMMENDED_NATURALS_MAX);
+  }
+
+  /** Allocates optimal length of constant array for filling array by natural numbers.
+   *
+   */
+  public static void allocateNaturals(int to) {
+    if (to >= RECOMMENDED_NATURALS_MAX) {
+      throw new IllegalArgumentException("values can be up to 2^16, not " + to);
     }
+    NATURALS = new char[to];
+    fillNaturals(NATURALS, 0, to);
+  }
 
-    public static void allocateNaturalsOptimal() {
-        allocateNaturals(RECOMMENDED_NATURALS_MIN, RECOMMENDED_NATURALS_MAX);
+  public static void allocateOnes(int size) {
+    ONES = new long[size];
+    Arrays.fill(ONES, ALL_BITS_SET);
+  }
+
+  public static void allocateZeroes(int size) {
+    ZEROES = new long[size];
+    // Arrays.fill(ZEROES, ALL_BITS_UNSET); // unnecessary in java
+  }
+
+  public static void setBits(long[] array) {
+    setBits(array, 0, array.length);
+  }
+
+  public static void setBits(long[] array, int offset, int len) {
+    fill(array, offset, len, true);
+  }
+
+  public static void resetBits(long[] array) {
+    resetBits(array, 0, array.length);
+  }
+
+  public static void resetBits(long[] array, int offset, int len) {
+    fill(array, offset, len, false);
+  }
+
+  private static void fill(long[] array, int offset, int len, boolean set) {
+    if (len >= USE_ARRAYCOPY_MIN_SIZE) {
+      long[] bits = set ? ONES : ZEROES;
+      int complete = len / bits.length * bits.length;// floor(len)
+      for (int i = bits.length; i < complete; i += bits.length) {
+        System.arraycopy(bits, 0, array, offset + i, bits.length);
+      }
+      System.arraycopy(bits, 0, array, offset + complete, len - complete);
+    } else {
+      // TODO really use this short-way?
+      int shortBits = set ? ALL_BITS_SET : ALL_BITS_UNSET;
+      for (int j = offset; j < len; ++j) {
+        array[j] = shortBits;
+      }
     }
+  }
 
-    public static void allocateNaturals(int from, int to) {
-        if (to >= RECOMMENDED_NATURALS_MAX) {
-            throw new IllegalArgumentException("values can be up to 2^16, not " + to);
-        }
-        NATURALS = new char[to - from];
-        fillNaturals(NATURALS, from, to);
+  /**
+   * Private constructor to prevent instantiation of utility class
+   */
+  private ArrayUtil() {
+
+  }
+
+  private static void fillNaturals(char[] a, int from, int to) {
+    for (int i = 0; i < to - from; i++) {
+      a[i] = (char) (i + from);
     }
+  }
 
-    public static void allocateOnes(int size) {
-        ONES = new long[size];
-        Arrays.fill(ONES, ALL_BITS_SET);
+  /** Copy natural numbers to array.
+   *
+   * @param a destination char array
+   * @param pos start position in destination array
+   * @param from first natural number
+   * @param to last natural number
+  */
+  public static void copyNaturals(char[] a, int pos, int from, int to) {
+    final char[] naturals = NATURALS;// grab reference first to be thread-safe
+    if (USE_ARRAYCOPY_MIN_SIZE < a.length && to < naturals.length) {
+      System.arraycopy(naturals, from, a, pos, to - from);
+    } else {
+      fillNaturals(a, from, to);
     }
-
-    public static void allocateZeroes(int size) {
-        ZEROES = new long[size];
-        // Arrays.fill(ZEROES, ALL_BITS_UNSET); // unnecessary in java
-    }
-
-    public static void setBits(long[] array) {
-        setBits(array, 0, array.length);
-    }
-
-    public static void setBits(long[] array, int offset, int len) {
-        fill(array, offset, len, true);
-    }
-
-    public static void resetBits(long[] array) {
-        resetBits(array, 0, array.length);
-    }
-
-    public static void resetBits(long[] array, int offset, int len) {
-        fill(array, offset, len, false);
-    }
-
-    private static void fill(long[] array, int offset, int len, boolean set) {
-        if (len >= USE_ARRAYCOPY_MIN_SIZE) {
-            long[] bits = set ? ONES : ZEROES;
-            int complete = len / bits.length * bits.length;// floor(len)
-            for (int i = bits.length; i < complete; i += bits.length) {
-                System.arraycopy(bits, 0, array, offset + i, bits.length);
-            }
-            System.arraycopy(bits, 0, array, offset + complete, len - complete);
-        } else {
-            // TODO really use this short-way?
-            int shortBits = set ? ALL_BITS_SET : ALL_BITS_UNSET;
-            for (int j = offset; j < len; ++j) {
-                array[j] = shortBits;
-            }
-        }
-    }
-
-    /**
-     * Private constructor to prevent instantiation of utility class
-     */
-    private ArrayUtil() {
-
-    }
-
-    private static void fillNaturals(char[] a, int from, int to) {
-        for (int i = 0; i < to - from; i++) {
-            a[i] = (char) (i + from);
-        }
-    }
-
-    public static void copyNaturals(char[] a, int pos, int from, int to) {
-        final char[] naturals = NATURALS;// grab reference first to be thread-safe
-        if (USE_ARRAYCOPY_MIN_SIZE < a.length && to < naturals.length) {
-            System.arraycopy(naturals, from, a, pos, to - from);
-        } else {
-            fillNaturals(a, from, to);
-        }
-    }
+  }
 }

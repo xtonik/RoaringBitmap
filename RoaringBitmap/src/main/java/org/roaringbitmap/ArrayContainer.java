@@ -517,7 +517,8 @@ public final class ArrayContainer extends Container implements Cloneable {
           - indexend);
       this.content = destination;
     } else {
-      System.arraycopy(content, indexend, content, indexstart + rangelength, cardinality - indexend);
+      System.arraycopy(content, indexend, content, indexstart + rangelength,
+              cardinality - indexend);
       ArrayUtil.copyNaturals(content, indexstart, begin, begin + rangelength);
     }
     cardinality = newcardinality;
