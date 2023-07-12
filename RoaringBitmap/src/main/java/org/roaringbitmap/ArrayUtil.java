@@ -67,8 +67,8 @@ public class ArrayUtil {
   private static void fill(long[] array, int offset, int len, boolean set) {
     if (len >= USE_ARRAYCOPY_MIN_SIZE) {
       long[] bits = set ? ONES : ZEROES;
-      int complete = len / bits.length * bits.length;// floor(len)
-      for (int i = bits.length; i < complete; i += bits.length) {
+      int complete = len / bits.length * bits.length;// floor(len, bits.length)
+      for (int i = 0; i < complete; i += bits.length) {
         System.arraycopy(bits, 0, array, offset + i, bits.length);
       }
       System.arraycopy(bits, 0, array, offset + complete, len - complete);
