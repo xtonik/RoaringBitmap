@@ -35,7 +35,7 @@ public class ArrayUtil {
       throw new IllegalArgumentException("values can be up to 2^16, not " + to);
     }
     NATURALS = new char[to];
-    fillNaturals(NATURALS, 0, to);
+    fillNaturals(NATURALS, 0, 0, to);
   }
 
   public static void allocateOnes(int size) {
@@ -88,9 +88,9 @@ public class ArrayUtil {
 
   }
 
-  private static void fillNaturals(char[] a, int from, int to) {
+  private static void fillNaturals(char[] a, int pos, int from, int to) {
     for (int i = 0; i < to - from; i++) {
-      a[i] = (char) (i + from);
+      a[pos + i] = (char) (from + i);
     }
   }
 
@@ -106,7 +106,7 @@ public class ArrayUtil {
     if (USE_ARRAYCOPY_MIN_SIZE < a.length && to < naturals.length) {
       System.arraycopy(naturals, from, a, pos, to - from);
     } else {
-      fillNaturals(a, from, to);
+      fillNaturals(a, pos, from, to);
     }
   }
 }
