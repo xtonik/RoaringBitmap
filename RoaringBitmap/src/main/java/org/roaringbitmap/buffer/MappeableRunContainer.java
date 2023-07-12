@@ -2352,6 +2352,7 @@ public final class MappeableRunContainer extends MappeableContainer implements C
       for (int k = 0; k < 2 * nbrruns; ++k) {
         a[k] = this.valueslength.get(k);
       }
+      System.arraycopy(this.valueslength.array(), 0, co.array(), 0, 2 * nbrruns);
       this.valueslength = co;
     }
   }

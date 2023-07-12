@@ -919,9 +919,7 @@ public final class ArrayContainer extends Container implements Cloneable {
     }
 
     // content after the active range
-    for (int i = lastIndex + 1; i < cardinality; ++i) {
-      answer.content[outPos++] = content[i];
-    }
+    System.arraycopy(content, lastIndex + 1, content, outPos, cardinality - lastIndex - 1);
     answer.cardinality = newCardinality;
     return answer;
   }
