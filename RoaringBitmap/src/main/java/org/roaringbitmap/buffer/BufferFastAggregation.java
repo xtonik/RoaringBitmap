@@ -82,6 +82,7 @@ public final class BufferFastAggregation {
       try {
         return workShyAnd(aggregationBuffer, bitmaps);
       } finally {
+        // ignored exception
         Arrays.fill(aggregationBuffer, 0L);
       }
     }
