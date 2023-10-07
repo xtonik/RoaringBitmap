@@ -67,7 +67,7 @@ public final class ArrayContainer extends Container implements Cloneable {
   public ArrayContainer(final int firstOfRun, final int lastOfRun) {
     final int valuesInRange = lastOfRun - firstOfRun;
     this.content = new char[valuesInRange];
-    ArrayUtil.copyNaturals(content, 0, firstOfRun, valuesInRange);
+    ArrayUtil.copyNaturals(content, 0, firstOfRun, lastOfRun);
     cardinality = valuesInRange;
   }
 
@@ -906,10 +906,10 @@ public final class ArrayContainer extends Container implements Cloneable {
     }
 
     ArrayUtil.copyNaturals(answer.content, outPos, valInRange, lastOfRange);
-    outPos += lastIndex - valInRange;
+    outPos += lastOfRange - valInRange;
 
     // content after the active range
-    System.arraycopy(content, lastIndex + 1, content, outPos, cardinality - lastIndex - 1);
+    System.arraycopy(content, lastIndex + 1, answer.content, outPos, cardinality - lastIndex - 1);
     answer.cardinality = newCardinality;
     return answer;
   }

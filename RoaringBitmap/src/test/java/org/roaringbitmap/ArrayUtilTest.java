@@ -18,7 +18,7 @@ public class ArrayUtilTest {
 
   static {
     // TODO more test cases for different sizes of pre-allocated array
-    ArrayUtil.allocateNaturals(1 << 16 - 1);
+    ArrayUtil.allocateNaturals(1 << 16);
   }
 
   @MethodSource("rangesConstant")
@@ -48,7 +48,7 @@ public class ArrayUtilTest {
 
   private static void verifyNaturalFill(char[] a, int pos, int from, int to) {
     for (int i = 0; i < a.length; i++) {
-      int expected = pos <= i && i < pos + to - from ? i - pos + from : ~0;
+      int expected = pos <= i && i < pos + to - from ? i - pos + from : 65535;
       assertEquals(expected, a[i], "for element at " + i);
     }
   }

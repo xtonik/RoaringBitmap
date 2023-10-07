@@ -10,14 +10,14 @@ public class ArrayUtil {
   private static final int ALL_BITS_SET = ~0;
   private static final int ALL_BITS_UNSET = 0;
 
-  private static final int RECOMMENDED_NATURALS_MAX = (1 << 16) - 1;
+  private static final int RECOMMENDED_NATURALS_MAX = 1 << 16;
   private static long[] ZEROES, ONES;
   private static char[] NATURALS; // natural number series preceded by zero
 
   static {
     allocateOnes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
     allocateZeroes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
-    allocateNaturals(0);
+    allocateNaturals(RECOMMENDED_NATURALS_MAX);
   }
 
   /** Allocates optimal length of constant array for filling array by natural numbers.
@@ -31,11 +31,15 @@ public class ArrayUtil {
    *
    */
   public static void allocateNaturals(int to) {
-    if (to >= RECOMMENDED_NATURALS_MAX) {
+    if (to > RECOMMENDED_NATURALS_MAX) {
       throw new IllegalArgumentException("values can be up to 2^16, not " + to);
     }
-    NATURALS = new char[to];
-    fillNaturals(NATURALS, 0, 0, to);
+    if (to < 0) {
+      NATURALS = new char[0];
+    } else {
+      NATURALS = new char[to + 1];
+      fillNaturals(NATURALS, 0, 0, to + 1);
+    }
   }
 
   public static void allocateOnes(int size) {
@@ -75,7 +79,7 @@ public class ArrayUtil {
     } else {
       // TODO really use this short-way?
       int shortBits = set ? ALL_BITS_SET : ALL_BITS_UNSET;
-      for (int j = offset; j < len; ++j) {
+      for (int j = offset; j < offset + len; ++j) {
         array[j] = shortBits;
       }
     }
@@ -98,8 +102,8 @@ public class ArrayUtil {
    *
    * @param a destination char array
    * @param pos start position in destination array
-   * @param from first natural number
-   * @param to last natural number
+   * @param from first natural number, inclusive
+   * @param to last natural number, exclusive
   */
   public static void copyNaturals(char[] a, int pos, int from, int to) {
     final char[] naturals = NATURALS;// grab reference first to be thread-safe
