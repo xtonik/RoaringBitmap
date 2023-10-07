@@ -842,7 +842,7 @@ public final class RoaringArray implements Cloneable, Externalizable, Appendable
   }
 
   void resize(int newLength) {
-    Arrays.fill(this.keys, newLength, this.size, (char) 0);
+    ArrayUtil.resetBits(this.keys, newLength, this.size - newLength);
     Arrays.fill(this.values, newLength, this.size, null);
     this.size = newLength;
   }

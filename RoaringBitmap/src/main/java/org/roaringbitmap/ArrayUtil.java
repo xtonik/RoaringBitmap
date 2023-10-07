@@ -7,16 +7,22 @@ public class ArrayUtil {
 
   // TODO what about pre-allocate more by default?
   private static final int ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT = 1024; // ~ 8kB
+  private static final int ALLOCATED_ARRAY_FOR_CHAR_FILL_SIZE_DEFAULT = 1024; // ~ 8kB
   private static final int ALL_BITS_SET = ~0;
   private static final int ALL_BITS_UNSET = 0;
 
+  private static final char ALL_BITS_CHAR_UNSET = (char)0;
+
   private static final int RECOMMENDED_NATURALS_MAX = 1 << 16;
   private static long[] ZEROES, ONES;
+
+  private static char[] ZEROES_AS_CHAR;
   private static char[] NATURALS; // natural number series preceded by zero
 
   static {
     allocateOnes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
     allocateZeroes(ALLOCATED_ARRAY_FOR_FILL_SIZE_DEFAULT);
+    allocateZeroesAsChar(ALLOCATED_ARRAY_FOR_CHAR_FILL_SIZE_DEFAULT);
     allocateNaturals(RECOMMENDED_NATURALS_MAX);
   }
 
@@ -52,6 +58,11 @@ public class ArrayUtil {
     // Arrays.fill(ZEROES, ALL_BITS_UNSET); // unnecessary in java
   }
 
+  public static void allocateZeroesAsChar(int size) {
+    ZEROES_AS_CHAR = new char[size];
+    //Arrays.fill(ZEROES_AS_CHAR, ALL_BITS_CHAR_UNSET); // unnecessary in java
+  }
+
   public static void setBits(long[] array) {
     setBits(array, 0, array.length);
   }
@@ -66,6 +77,30 @@ public class ArrayUtil {
 
   public static void resetBits(long[] array, int offset, int len) {
     fill(array, offset, len, false);
+  }
+
+  public static void resetBits(char[] array, int offset, int len) {
+    fill(array, offset, len);
+  }
+
+  private static void fill(char[] array, int offset, int len) {
+    int rest = len;
+    if (len >= USE_ARRAYCOPY_MIN_SIZE) {
+      char[] zeroesAsChar = ZEROES_AS_CHAR; // local copy to be thread-safe
+      int numberOfWholeCopies = zeroesAsChar.length == 0 ? 0 : len / zeroesAsChar.length;
+      for (int i = 0; i < numberOfWholeCopies; i++) {
+        System.arraycopy(zeroesAsChar, 0, array, offset, zeroesAsChar.length);
+        rest -= zeroesAsChar.length;
+        offset += zeroesAsChar.length;
+      }
+      if (rest > 0 && zeroesAsChar.length >= rest) {
+        System.arraycopy(zeroesAsChar, 0, array, offset, rest);
+        rest = 0; // to skip iterating loop below
+      }
+    }
+    for (int j = len - rest; j < len; ++j) {
+      array[j] = ALL_BITS_CHAR_UNSET;
+    }
   }
 
   private static void fill(long[] array, int offset, int len, boolean set) {
