@@ -98,8 +98,8 @@ public class ArrayUtil {
         rest = 0; // to skip iterating loop below
       }
     }
-    for (int j = len - rest; j < len; ++j) {
-      array[j] = ALL_BITS_CHAR_UNSET;
+    for (int j = 0; j < rest; j++) {
+      array[j + offset] = ALL_BITS_CHAR_UNSET;
     }
   }
 
