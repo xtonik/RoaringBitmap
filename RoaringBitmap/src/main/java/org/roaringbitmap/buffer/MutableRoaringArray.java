@@ -6,6 +6,7 @@ package org.roaringbitmap.buffer;
 
 
 import org.roaringbitmap.AppendableStorage;
+import org.roaringbitmap.ArrayUtil;
 import org.roaringbitmap.InvalidRoaringFormat;
 import org.roaringbitmap.Util;
 
@@ -652,7 +653,7 @@ public final class MutableRoaringArray implements Cloneable, Externalizable, Poi
 
 
   protected void resize(int newLength) {
-    Arrays.fill(this.keys, newLength, this.size, (char) 0);
+    ArrayUtil.resetBits(this.keys, newLength, this.size - newLength);
     Arrays.fill(this.values, newLength, this.size, null);
     this.size = newLength;
   }
