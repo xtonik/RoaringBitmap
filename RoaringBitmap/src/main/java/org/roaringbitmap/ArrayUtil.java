@@ -69,19 +69,23 @@ public class ArrayUtil {
   }
 
   private static void fill(long[] array, int offset, int len, boolean set) {
+    int rest = len;
     if (len >= USE_ARRAYCOPY_MIN_SIZE) {
-      long[] bits = set ? ONES : ZEROES;
-      int complete = len / bits.length * bits.length;// floor(len, bits.length)
-      for (int i = 0; i < complete; i += bits.length) {
-        System.arraycopy(bits, 0, array, offset + i, bits.length);
+      long[] bits = set ? ONES : ZEROES; // local copy to be thread-safe
+      int numberOfWholeCopies = bits.length == 0 ? 0 : len / bits.length;
+      for (int i = 0; i < numberOfWholeCopies; i++) {
+        System.arraycopy(bits, 0, array, offset, bits.length);
+        offset += bits.length;
+        rest -= bits.length;
       }
-      System.arraycopy(bits, 0, array, offset + complete, len - complete);
-    } else {
-      // TODO really use this short-way?
-      int shortBits = set ? ALL_BITS_SET : ALL_BITS_UNSET;
-      for (int j = offset; j < offset + len; ++j) {
-        array[j] = shortBits;
+      if (rest > 0 && bits.length >= rest) {
+        System.arraycopy(bits, 0, array, offset, rest);
+        rest = 0; // to skip iterating loop below
       }
+    }
+    int shortBits = set ? ALL_BITS_SET : ALL_BITS_UNSET;
+    for (int j = 0; j < rest; j++) {
+      array[j + offset] = shortBits;
     }
   }
 
