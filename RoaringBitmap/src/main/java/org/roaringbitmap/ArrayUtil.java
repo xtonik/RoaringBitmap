@@ -14,7 +14,8 @@ public class ArrayUtil {
   private static final char ALL_BITS_CHAR_UNSET = (char)0;
 
   private static final int RECOMMENDED_NATURALS_MAX = 1 << 16;
-  private static long[] ZEROES, ONES;
+  static long[] ZEROES;
+  private static long[] ONES;
 
   private static char[] ZEROES_AS_CHAR;
   private static char[] NATURALS; // natural number series preceded by zero
