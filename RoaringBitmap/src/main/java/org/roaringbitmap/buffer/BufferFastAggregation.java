@@ -121,6 +121,25 @@ public final class BufferFastAggregation {
   }
 
   /**
+   * Computes cardinality of the AND NOT aggregate.
+   *
+   * @param bitmaps input bitmaps
+   * @return aggregated cardinality
+   */
+  public static int andNotCardinality(ImmutableRoaringBitmap... bitmaps) {
+    switch (bitmaps.length) {
+      case 0:
+        // fall through
+      case 1:
+        return 0;
+      case 2:
+        return ImmutableRoaringBitmap.andNotCardinality(bitmaps[0], bitmaps[1]);
+      default:
+        return workShyAndNotCardinality(bitmaps);
+    }
+  }
+
+  /**
    * Compute cardinality of the OR aggregate.
    *
    * @param bitmaps input bitmaps
@@ -596,6 +615,14 @@ public final class BufferFastAggregation {
   }
 
   private static int workShyAndCardinality(ImmutableRoaringBitmap... bitmaps) {
+    return workShyAndCardinality(false, bitmaps);
+  }
+
+  private static int workShyAndNotCardinality(ImmutableRoaringBitmap... bitmaps) {
+    return workShyAndCardinality(true, bitmaps);
+  }
+
+  private static int workShyAndCardinality(boolean andNot, ImmutableRoaringBitmap... bitmaps) {
     long[] words = new long[1024];
     ImmutableRoaringBitmap first = bitmaps[0];
     for (int i = 0; i < first.highLowContainer.size(); ++i) {
@@ -613,9 +640,9 @@ public final class BufferFastAggregation {
           keys[j] = bitmaps[i].highLowContainer.getKeyAtIndex(j);
         }
       }
-      numKeys = BufferUtil.intersectArrayIntoBitmap(words,
+      numKeys = BufferUtil.bitmapAndArray(words,
           CharBuffer.wrap(keys),
-          bitmaps[i].highLowContainer.size());
+          bitmaps[i].highLowContainer.size(), andNot);
     }
     if (numKeys == 0) {
       return 0;
@@ -645,7 +672,7 @@ public final class BufferFastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        MappeableContainer and = tmp.iand(container);
+        MappeableContainer and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }

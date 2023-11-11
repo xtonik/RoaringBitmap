@@ -82,6 +82,25 @@ public final class FastAggregation {
   }
 
   /**
+   * Computes cardinality of the AND NOT aggregate.
+   *
+   * @param bitmaps input bitmaps
+   * @return aggregated cardinality
+   */
+  public static int andNotCardinality(RoaringBitmap... bitmaps) {
+    switch (bitmaps.length) {
+      case 0:
+        // fall through
+      case 1:
+        return 0;
+      case 2:
+        return RoaringBitmap.andNotCardinality(bitmaps[0], bitmaps[1]);
+      default:
+        return workShyAndNotCardinality(bitmaps);
+    }
+  }
+
+  /**
    * Compute cardinality of the OR aggregate.
    *
    * @param bitmaps input bitmaps
@@ -432,6 +451,10 @@ public final class FastAggregation {
     return workShyAndCardinality(false, bitmaps);
   }
 
+  private static int workShyAndNotCardinality(RoaringBitmap... bitmaps) {
+    return workShyAndCardinality(true, bitmaps);
+  }
+
   private static int workShyAndCardinality(boolean andNot, RoaringBitmap... bitmaps) {
     long[] words = new long[1024];
     RoaringBitmap first = bitmaps[0];
@@ -441,8 +464,8 @@ public final class FastAggregation {
     }
     int numKeys = first.highLowContainer.size;
     for (int i = 1; i < bitmaps.length && numKeys > 0; ++i) {
-      numKeys = Util.intersectArrayIntoBitmap(words,
-          bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size);
+      numKeys = Util.bitmapAndArray(words,
+          bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
     }
     if (numKeys == 0) {
       return 0;
@@ -470,7 +493,7 @@ public final class FastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        Container and = tmp.iand(container);
+        Container and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }
