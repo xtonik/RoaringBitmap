@@ -392,29 +392,32 @@ public final class FastAggregation {
    * @return the intersection of the bitmaps
    */
   public static RoaringBitmap workShyAnd(long[] buffer, RoaringBitmap... bitmaps) {
-    return workShyAnd(buffer, false, bitmaps);
+    return workShyAnd(buffer, null, false, bitmaps);
   }
 
   /**
-   * Computes the difference by differencing the keys first, avoids materialising containers.
+   * Computes the difference by differentiating the keys first, avoids materialising containers.
    *
    * @param buffer  an 8KB buffer
+   * @param minuend the bitmap, which the difference is done from (minuend)
    * @param bitmaps the inputs
-   * @return the difference of the buffer and the bitmaps
+   * @return the difference of one bitmap with set of bitmaps
    */
-  public static RoaringBitmap workShyAndNot(long[] buffer, RoaringBitmap... bitmaps) {
-    return workShyAnd(buffer, true, bitmaps);
+  public static RoaringBitmap workShyAndNot(long[] buffer, RoaringBitmap  minuend, RoaringBitmap... bitmaps) {
+    return workShyAnd(buffer, minuend, true, bitmaps);
   }
 
-  private static RoaringBitmap workShyAnd(long[] buffer, boolean andNot, RoaringBitmap... bitmaps) {
+  private static RoaringBitmap workShyAnd(long[] buffer, RoaringBitmap  minuend, boolean andNot, RoaringBitmap... bitmaps) {
     long[] words = buffer;
-    RoaringBitmap first = bitmaps[0];
+    boolean isMinuendPresent = minuend == null;
+    int offset = isMinuendPresent ? 1 : 0;
+    RoaringBitmap first = isMinuendPresent ? bitmaps[0] : minuend;
     for (int i = 0; i < first.highLowContainer.size; ++i) {
       char key = first.highLowContainer.keys[i];
       words[key >>> 6] |= 1L << key;
     }
     int numContainers = first.highLowContainer.size;
-    for (int i = 1; i < bitmaps.length && numContainers > 0; ++i) {
+    for (int i = offset; i < bitmaps.length && numContainers > 0; ++i) {
       numContainers = Util.bitmapAndArray(words,
               bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
     }
@@ -447,8 +450,13 @@ public final class FastAggregation {
             new RoaringArray(keys, new Container[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       Container[] slice = containers[i];
-      Arrays.fill(words, -1L);
-      Container tmp = new BitmapContainer(words, -1);
+      Container tmp;
+      if (isMinuendPresent) {
+        tmp = first.highLowContainer.getContainerAtIndex(keys[i]).clone();
+      } else {
+        Arrays.fill(words, -1L);
+        tmp = new BitmapContainer(words, -1);
+      }
       for (Container container : slice) {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid

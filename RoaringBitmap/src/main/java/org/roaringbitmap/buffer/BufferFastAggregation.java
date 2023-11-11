@@ -464,7 +464,7 @@ public final class BufferFastAggregation {
    */
   public static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer,
                                          ImmutableRoaringBitmap... bitmaps) {
-    return workShyAnd(aggregationBuffer, false, bitmaps);
+    return workShyAnd(aggregationBuffer, null, false, bitmaps);
   }
 
   /**
@@ -474,20 +474,24 @@ public final class BufferFastAggregation {
    * @param bitmaps           the inputs
    * @return the difference of the buffer and the bitmaps
    */
-  public static MutableRoaringBitmap workShyAndNot(long[] aggregationBuffer, ImmutableRoaringBitmap... bitmaps) {
-    return workShyAnd(aggregationBuffer, false, bitmaps);
+  public static MutableRoaringBitmap workShyAndNot(long[] aggregationBuffer, ImmutableRoaringBitmap minuend, ImmutableRoaringBitmap... bitmaps) {
+    return workShyAnd(aggregationBuffer, minuend, false, bitmaps);
   }
 
-  static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer, boolean andNot,
-                                         ImmutableRoaringBitmap... bitmaps) {
+  private static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer,
+                                                 ImmutableRoaringBitmap minuend,
+                                                 boolean andNot,
+                                                 ImmutableRoaringBitmap... bitmaps) {
     long[] words = aggregationBuffer;
-    ImmutableRoaringBitmap first = bitmaps[0];
+    boolean isMinuendPresent = minuend == null;
+    int offset = isMinuendPresent ? 1 : 0;
+    ImmutableRoaringBitmap first = isMinuendPresent ? bitmaps[0] : minuend;
     for (int i = 0; i < first.highLowContainer.size(); ++i) {
       char key = first.highLowContainer.getKeyAtIndex(i);
       words[key >>> 6] |= 1L << key;
     }
     int numContainers = first.highLowContainer.size();
-    for (int i = 1; i < bitmaps.length && numContainers > 0; ++i) {
+    for (int i = offset; i < bitmaps.length && numContainers > 0; ++i) {
       final char[] keys;
       if (bitmaps[i].highLowContainer instanceof MutableRoaringArray) {
         keys = ((MutableRoaringArray) bitmaps[i].highLowContainer).keys;
@@ -515,7 +519,7 @@ public final class BufferFastAggregation {
       base += 64;
     }
     MappeableContainer[][] containers = new MappeableContainer[numContainers][bitmaps.length];
-    for (int i = 0; i < bitmaps.length; ++i) {
+    for (int i = offset; i < bitmaps.length; ++i) {
       ImmutableRoaringBitmap bitmap = bitmaps[i];
       int position = 0;
       for (int j = 0; j < bitmap.highLowContainer.size(); ++j) {
@@ -530,8 +534,13 @@ public final class BufferFastAggregation {
             new MutableRoaringArray(keys, new MappeableContainer[numContainers], 0);
     for (int i = 0; i < numContainers; ++i) {
       MappeableContainer[] slice = containers[i];
-      Arrays.fill(words, -1L);
-      MappeableContainer tmp = new MappeableBitmapContainer(LongBuffer.wrap(words), -1);
+      MappeableContainer tmp;
+      if (isMinuendPresent) {
+        tmp = first.highLowContainer.getContainerAtIndex(keys[i]).clone();
+      } else {
+        Arrays.fill(words, -1L);
+        tmp = new MappeableBitmapContainer(LongBuffer.wrap(words), -1);
+      }
       for (MappeableContainer container : slice) {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
