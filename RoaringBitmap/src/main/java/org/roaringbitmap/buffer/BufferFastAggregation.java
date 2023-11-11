@@ -698,6 +698,16 @@ public final class BufferFastAggregation {
    */
   public static MutableRoaringBitmap workAndMemoryShyAnd(long[] buffer, 
       ImmutableRoaringBitmap... bitmaps) {
+    return workAndMemoryShyAnd(buffer, false, bitmaps);
+  }
+
+  public static MutableRoaringBitmap workAndMemoryShyAndNot(long[] buffer,
+                                                         ImmutableRoaringBitmap... bitmaps) {
+    return workAndMemoryShyAnd(buffer, true, bitmaps);
+  }
+  
+  private static MutableRoaringBitmap workAndMemoryShyAnd(long[] buffer, boolean andNot,
+                                                         ImmutableRoaringBitmap... bitmaps) {
     if(buffer.length < 1024) {
       throw new IllegalArgumentException("buffer should have at least 1024 elements.");
     } 
@@ -718,9 +728,9 @@ public final class BufferFastAggregation {
           keys[j] = bitmaps[i].highLowContainer.getKeyAtIndex(j);
         }
       }
-      numContainers = BufferUtil.intersectArrayIntoBitmap(words,
+      numContainers = BufferUtil.bitmapAndArray(words,
               CharBuffer.wrap(keys),
-              bitmaps[i].highLowContainer.size());
+              bitmaps[i].highLowContainer.size(), andNot);
     }
     if (numContainers == 0) {
       return new MutableRoaringBitmap();
@@ -750,7 +760,7 @@ public final class BufferFastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        MappeableContainer and = tmp.iand(container);
+        MappeableContainer and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }

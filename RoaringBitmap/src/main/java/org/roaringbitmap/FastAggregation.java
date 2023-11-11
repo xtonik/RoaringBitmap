@@ -520,6 +520,12 @@ public final class FastAggregation {
    * @return the intersection of the bitmaps
    */
   public static RoaringBitmap workAndMemoryShyAnd(long[] buffer, RoaringBitmap... bitmaps) {
+    return workAndMemoryShyAnd(buffer, false, bitmaps);
+  }
+  public static RoaringBitmap workAndMemoryShyAndNot(long[] buffer, RoaringBitmap... bitmaps) {
+    return workAndMemoryShyAnd(buffer, true, bitmaps);
+  }
+  private static RoaringBitmap workAndMemoryShyAnd(long[] buffer, boolean andNot, RoaringBitmap... bitmaps) {
     if(buffer.length < 1024) {
       throw new IllegalArgumentException("buffer should have at least 1024 elements.");
     } 
@@ -531,8 +537,8 @@ public final class FastAggregation {
     }
     int numContainers = first.highLowContainer.size;
     for (int i = 1; i < bitmaps.length && numContainers > 0; ++i) {
-      numContainers = Util.intersectArrayIntoBitmap(words,
-              bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size);
+      numContainers = Util.bitmapAndArray(words,
+              bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
     }
     if (numContainers == 0) {
       return new RoaringBitmap();
@@ -562,7 +568,7 @@ public final class FastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        Container and = tmp.iand(container);
+        Container and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }
