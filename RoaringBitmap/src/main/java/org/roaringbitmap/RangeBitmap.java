@@ -723,7 +723,7 @@ public final class RangeBitmap {
         }
         slice++;
       }
-      for (; slice < Long.bitCount(mask); ++slice) {
+      for (; slice < 64 - Long.numberOfLeadingZeros(mask); ++slice) {
         if ((containerMask >>> slice & 1) == 1) {
           if ((threshold >>> slice & 1) == 1) {
             // bit present in both both, include bits from slice
@@ -749,7 +749,7 @@ public final class RangeBitmap {
       // for each i
       //  - if the bit i is not set in the value, intersect the container with the bits
       //  - if the bit i is set in value, remove the container from the bits
-      for (int slice = 0; slice < Long.bitCount(mask); slice++) {
+      for (int slice = 0; slice < 64 - Long.numberOfLeadingZeros(mask); slice++) {
         if (((value >>> slice) & 1) == 1) {
           // bit present, need to remove the container values from bits (bits &= ~container)
           if (((containerMask >>> slice) & 1) == 1) {
@@ -1372,7 +1372,7 @@ public final class RangeBitmap {
       this.bufferCleaner = cleaner;
       this.rangeMask = rangeMask(maxValue);
       this.bytesPerMask = bytesPerMask(maxValue);
-      this.slice = new Container[Long.bitCount(rangeMask)];
+      this.slice = new Container[64 - Long.numberOfLeadingZeros(rangeMask)];
       for (int i = 0; i < slice.length; ++i) {
         slice[i] = containerForSlice(i);
       }
