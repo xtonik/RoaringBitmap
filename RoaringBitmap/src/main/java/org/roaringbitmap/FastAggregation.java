@@ -354,6 +354,21 @@ public final class FastAggregation {
    * @return the intersection of the bitmaps
    */
   public static RoaringBitmap workShyAnd(long[] buffer, RoaringBitmap... bitmaps) {
+    return workShyAnd(buffer, false, bitmaps);
+  }
+
+  /**
+   * Computes the difference by differencing the keys first, avoids materialising containers.
+   *
+   * @param buffer  an 8KB buffer
+   * @param bitmaps the inputs
+   * @return the difference of the buffer and the bitmaps
+   */
+  public static RoaringBitmap workShyAndNot(long[] buffer, RoaringBitmap... bitmaps) {
+    return workShyAnd(buffer, true, bitmaps);
+  }
+
+  private static RoaringBitmap workShyAnd(long[] buffer, boolean andNot, RoaringBitmap... bitmaps) {
     long[] words = buffer;
     RoaringBitmap first = bitmaps[0];
     for (int i = 0; i < first.highLowContainer.size; ++i) {
@@ -362,8 +377,8 @@ public final class FastAggregation {
     }
     int numContainers = first.highLowContainer.size;
     for (int i = 1; i < bitmaps.length && numContainers > 0; ++i) {
-      numContainers = Util.intersectArrayIntoBitmap(words,
-              bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size);
+      numContainers = Util.bitmapAndArray(words,
+              bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
     }
     if (numContainers == 0) {
       return new RoaringBitmap();
@@ -400,7 +415,7 @@ public final class FastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        Container and = tmp.iand(container);
+        Container and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }
@@ -414,6 +429,10 @@ public final class FastAggregation {
   }
 
   private static int workShyAndCardinality(RoaringBitmap... bitmaps) {
+    return workShyAndCardinality(false, bitmaps);
+  }
+
+  private static int workShyAndCardinality(boolean andNot, RoaringBitmap... bitmaps) {
     long[] words = new long[1024];
     RoaringBitmap first = bitmaps[0];
     for (int i = 0; i < first.highLowContainer.size; ++i) {

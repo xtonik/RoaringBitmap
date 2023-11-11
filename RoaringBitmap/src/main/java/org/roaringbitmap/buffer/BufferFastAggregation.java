@@ -423,7 +423,23 @@ public final class BufferFastAggregation {
    * @param bitmaps the inputs
    * @return the intersection of the bitmaps
    */
-  static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer,
+  public static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer,
+                                         ImmutableRoaringBitmap... bitmaps) {
+    return workShyAnd(aggregationBuffer, false, bitmaps);
+  }
+
+  /**
+   * Computes the difference by differencing the keys first, avoids materialising containers.
+   *
+   * @param aggregationBuffer an 8KB buffer
+   * @param bitmaps           the inputs
+   * @return the difference of the buffer and the bitmaps
+   */
+  public static MutableRoaringBitmap workShyAndNot(long[] aggregationBuffer, ImmutableRoaringBitmap... bitmaps) {
+    return workShyAnd(aggregationBuffer, false, bitmaps);
+  }
+
+  static MutableRoaringBitmap workShyAnd(long[] aggregationBuffer, boolean andNot,
                                          ImmutableRoaringBitmap... bitmaps) {
     long[] words = aggregationBuffer;
     ImmutableRoaringBitmap first = bitmaps[0];
@@ -442,9 +458,9 @@ public final class BufferFastAggregation {
           keys[j] = bitmaps[i].highLowContainer.getKeyAtIndex(j);
         }
       }
-      numContainers = BufferUtil.intersectArrayIntoBitmap(words,
+      numContainers = BufferUtil.bitmapAndArray(words,
               CharBuffer.wrap(keys),
-              bitmaps[i].highLowContainer.size());
+              bitmaps[i].highLowContainer.size(), andNot);
     }
     if (numContainers == 0) {
       return new MutableRoaringBitmap();
@@ -481,7 +497,7 @@ public final class BufferFastAggregation {
         // We only assign to 'tmp' when 'tmp != tmp.iand(container)'
         // as a garbage-collection optimization: we want to avoid
         // the write barrier. (Richard Startin)
-        MappeableContainer and = tmp.iand(container);
+        MappeableContainer and = andNot ? tmp.iandNot(container) : tmp.iand(container);
         if (and != tmp) {
           tmp = and;
         }
