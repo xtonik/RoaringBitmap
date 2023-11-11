@@ -434,6 +434,26 @@ public final class BufferFastAggregation {
     return answer;
   }
 
+  public static MutableRoaringBitmap rangeAndNot1(long min, long max, MutableRoaringBitmap... bitmaps) {
+    MutableRoaringBitmap result = new MutableRoaringBitmap();
+    result.add(min, max);
+    for (MutableRoaringBitmap bitmap : bitmaps) {
+      result.andNot(bitmap);
+    }
+    return result;
+  }
+
+  public static MutableRoaringBitmap rangeAndNot2(long min, long max, MutableRoaringBitmap[] bitmaps) {
+    MutableRoaringBitmap union = new MutableRoaringBitmap();
+    for (MutableRoaringBitmap bitmap : bitmaps) {
+      union.or(bitmap);
+    }
+    MutableRoaringBitmap result = new MutableRoaringBitmap();
+    result.add(min, max);
+    result.andNot(union);
+    return result;
+  }
+
   /**
    * Computes the intersection by first intersecting the keys, avoids
    * materialising containers.

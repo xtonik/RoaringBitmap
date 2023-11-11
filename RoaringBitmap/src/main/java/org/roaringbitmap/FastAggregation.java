@@ -363,6 +363,25 @@ public final class FastAggregation {
     }
     return answer;
   }
+  public static RoaringBitmap rangeAndNot1(long min, long max, RoaringBitmap... bitmaps) {
+    RoaringBitmap result = new RoaringBitmap();
+    result.add(min, max);
+    for (RoaringBitmap bitmap : bitmaps) {
+      result.andNot(bitmap);
+    }
+    return result;
+  }
+
+  public static RoaringBitmap rangeAndNot2(long min, long max, RoaringBitmap[] bitmaps) {
+    RoaringBitmap union = new RoaringBitmap();
+    for (RoaringBitmap bitmap : bitmaps) {
+      union.or(bitmap);
+    }
+    RoaringBitmap result = new RoaringBitmap();
+    result.add(min, max);
+    result.andNot(union);
+    return result;
+  }
 
   /**
    * Computes the intersection by first intersecting the keys, avoids
