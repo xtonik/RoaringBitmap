@@ -1478,7 +1478,7 @@ public final class RangeBitmap {
           : buffer.slice().order(LITTLE_ENDIAN);
       target.putChar((char) COOKIE);
       target.put((byte) 2);
-      target.put((byte) Long.bitCount(rangeMask));
+      target.put((byte) (64 - Long.numberOfLeadingZeros(rangeMask)));
       target.putChar((char) key);
       target.putInt(rid);
       int spaceForKeys = key * bytesPerMask;
