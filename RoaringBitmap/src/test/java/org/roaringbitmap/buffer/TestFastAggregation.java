@@ -276,6 +276,48 @@ public class TestFastAggregation {
   }
 
   @MethodSource("bitmaps")
+  @ParameterizedTest(name = "testWorkShyAnd")
+  public void testWorkShyAndNot(List<MutableRoaringBitmap> list) {
+    ImmutableRoaringBitmap[] bitmaps = list.toArray(new ImmutableRoaringBitmap[0]);
+    long[] buffer = new long[1024];
+    MutableRoaringBitmap result = BufferFastAggregation.and(buffer, bitmaps);
+    MutableRoaringBitmap expected = BufferFastAggregation.naive_and(bitmaps);
+    assertEquals(expected, result);
+    result = BufferFastAggregation.and(bitmaps);
+    assertEquals(expected, result);
+    result = BufferFastAggregation.workAndMemoryShyAndNot(buffer, bitmaps);
+    assertEquals(expected, result);
+  }
+
+  @MethodSource("bitmaps")
+  @ParameterizedTest(name = "testWorkShyAnd")
+  public void testWorkShyAndNotIterator(List<MutableRoaringBitmap> bitmaps) {
+    long[] buffer = new long[1024];
+    /*MutableRoaringBitmap result = BufferFastAggregation.and(buffer, bitmaps.iterator());
+    MutableRoaringBitmap expected = BufferFastAggregation.naive_andNot(bitmaps.iterator());
+    assertEquals(expected, result);
+    result = BufferFastAggregation.andNot(bitmaps.iterator());
+    assertEquals(expected, result);*/
+  }
+
+  @MethodSource("bitmaps")
+  @ParameterizedTest(name = "testWorkShyAnd")
+  public void testWorkShyAndNotDirect(List<MutableRoaringBitmap> list) {
+    ImmutableRoaringBitmap[] bitmaps = list.toArray(new ImmutableRoaringBitmap[0]);
+    for (int i = 0; i < bitmaps.length; ++i) {
+      bitmaps[i] = toDirect((MutableRoaringBitmap)bitmaps[i]);
+    }
+    long[] buffer = new long[1024];
+    MutableRoaringBitmap result = BufferFastAggregation.and(buffer, bitmaps);
+    MutableRoaringBitmap expected = BufferFastAggregation.naive_and(bitmaps);
+    assertEquals(expected, result);
+    result = BufferFastAggregation.and(bitmaps);
+    assertEquals(expected, result);
+    result = BufferFastAggregation.workAndMemoryShyAnd(buffer, bitmaps);
+    assertEquals(expected, result);
+  }
+
+  @MethodSource("bitmaps")
   @ParameterizedTest(name = "testAndCardinality")
   public void testAndCardinality(List<ImmutableRoaringBitmap> list) {
     ImmutableRoaringBitmap[] bitmaps = list.toArray(new ImmutableRoaringBitmap[0]);

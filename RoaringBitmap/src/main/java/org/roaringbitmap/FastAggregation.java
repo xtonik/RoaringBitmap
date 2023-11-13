@@ -4,6 +4,8 @@
 
 package org.roaringbitmap;
 
+import org.roaringbitmap.FastAggregation.WorkShyOrStrategy.Algorithm;
+
 import java.util.*;
 
 
@@ -363,24 +365,184 @@ public final class FastAggregation {
     }
     return answer;
   }
-  public static RoaringBitmap rangeAndNot1(long min, long max, RoaringBitmap... bitmaps) {
-    RoaringBitmap result = new RoaringBitmap();
-    result.add(min, max);
-    for (RoaringBitmap bitmap : bitmaps) {
-      result.andNot(bitmap);
+
+  /**
+   * Creates bitmap from the difference of value range and bitmaps by default strategy
+   * {@link FastAggregation#DEFAULT_RANGE_AND_NOT_STRATEGY}. If custom strategy is needed use 
+   * {@link FastAggregation#rangeAndNot(long, long, WorkShyOrStrategy, RoaringBitmap...)}.
+   * 
+   * @param min minimum of the range
+   * @param max maximum of the range
+   * @param bitmaps bitmaps, whose values are removed from the result
+   * @return the difference of value range and bitmaps 
+   */
+  public static RoaringBitmap rangeAndNot(long min, long max, RoaringBitmap... bitmaps) {
+    return rangeAndNot(min, max, DEFAULT_RANGE_AND_NOT_STRATEGY, bitmaps);
+  }
+
+  /** Creates bitmap from the difference of value range and bitmaps.
+   * 
+   * @param min minimum of the range
+   * @param max maximum of the range
+   * @param strategy strategy 
+   * @param bitmaps bitmaps, whose values are removed from the result
+   * @return the difference of value range and bitmaps 
+   */
+  public static RoaringBitmap rangeAndNot(long min, long max, WorkShyOrStrategy strategy, RoaringBitmap... bitmaps) {
+    if (strategy.algorithm == Algorithm.ON_RANGE_APPLY_AND_NOT) {
+      return workShyAndNot(min, max, strategy, bitmaps);
+    } if (strategy.algorithm == Algorithm.ON_RANGE_APPLY_AND_NOT_KEYS_ON_BITMAP) {
+      return workShyAndNotKeysOnBitmap(min, max, strategy, bitmaps);
+    } else {
+      RoaringBitmap union = (strategy.algorithm == Algorithm.OR_THEN_NOT_IN_RANGE_KEYS_ON_BITMAP
+          || strategy.algorithm == Algorithm.NEGATE_FIRST_OR_THEN_NOT_IN_RANGE_KEYS_ON_BITMAP)
+        ? workShyOrKeysOnBitmap(min, max, strategy, bitmaps) : workShyOr(min, max, strategy, bitmaps);
+      if (!strategy.negateFirst()) {
+        rangeAndNot(min, max, union);
+      }
+      return union;
+    }
+  }
+
+  /** Creates bitmap with negated values within range, alternatively it can be said the 
+   * difference of values range and one bitmap. 
+   *
+   * @param min minimum of the range
+   * @param max maximum of the range
+   * @param bitmap source bitmap
+   * @return negated bitmap
+   */
+  public static RoaringBitmap rangeAndNot(long min, long max, RoaringBitmap bitmap) {
+    int firstIndex = Util.highbits(min);
+    int lastIndex = Util.highbits(max);
+
+    Container first = bitmap.highLowContainer.values[firstIndex];
+    first.inot(Util.lowbits(min), 1 << 16);
+
+    for (int i = firstIndex + 1; i < lastIndex; i++) {
+      Container container = bitmap.highLowContainer.values[i];
+      container.inot(0, 1 << 16);
+    }
+
+    Container last = bitmap.highLowContainer.values[lastIndex];
+    last.inot(0, Util.lowbits(max));
+    
+    return bitmap;
+  }
+
+  private static RoaringBitmap workShyOrKeysOnBitmap(long min, long max, WorkShyOrStrategy strategy, RoaringBitmap[] bitmaps) {
+    // TODO add missing code
+    Container[] containers = new Container[0];
+    char[] keys = new char[0];
+
+    RoaringArray ra = new RoaringArray(
+        keys,
+        containers,
+        containers.length);
+    return new RoaringBitmap(ra);
+  }
+  
+  private static RoaringBitmap workShyOr(long min, long max, WorkShyOrStrategy strategy, RoaringBitmap[] bitmaps) {
+    char minKey = Util.highbits(min);
+    char maxKey = Util.highbits(max);
+    char minIndex = Util.lowbits(min);
+    char maxIndex = Util.lowbits(max);
+
+    PriorityQueue<OrderedContainer> accumulated = new PriorityQueue<>();
+    int[] endIndexes = new int[bitmaps.length];
+    for (int i = 0; i < bitmaps.length; ++i) {
+      RoaringBitmap bitmap = bitmaps[i];
+      char[] keys = bitmap.highLowContainer.keys;
+      int lastIndex = bitmap.highLowContainer.size;
+      int startIndex = Util.unsignedBinarySearch(keys, 0,
+          lastIndex, minKey);
+      if (startIndex < 0) {
+        startIndex = -startIndex - 1;
+      }
+      if (startIndex < lastIndex) {
+        int endIndex = Util.unsignedBinarySearch(bitmap.highLowContainer.keys, startIndex,
+            bitmap.highLowContainer.size, maxKey);
+        if (endIndex < 0) {
+          endIndex = -endIndex - 1;
+        }
+        if (endIndex > 0) {
+          endIndexes[i] = endIndex;
+          char startKey = keys[startIndex];
+          accumulated.add(new OrderedContainer(startKey, i, startIndex, strategy.getRanker().getRank(bitmap.highLowContainer.values[startIndex])));
+        }
+      }
+    }
+    if (accumulated.isEmpty()) {
+      return new RoaringBitmap();
+    }
+
+    List<Character> keys = new ArrayList<>();
+    List<Container> containers = new ArrayList<>();
+    OrderedContainer firstOc = accumulated.poll();
+    Container temp = bitmaps[firstOc.bitmapIndex].highLowContainer.values[firstOc.containerIndex];
+    if (strategy.negateFirst()) {
+      temp.inot(0, 1 << 16);
+    }
+    char previousKey = firstOc.key, currentKey = firstOc.key, firstKey = firstOc.key;
+    while (!accumulated.isEmpty()) {
+      OrderedContainer oc = accumulated.poll();
+      RoaringBitmap bitmap = bitmaps[oc.bitmapIndex];
+      currentKey = bitmap.highLowContainer.keys[oc.containerIndex];
+      if (currentKey != previousKey) {
+        if (!strategy.negateFirst() && previousKey == firstKey) {
+          temp.iand(new RunContainer(minIndex, 1 << 16));
+        }
+        previousKey = currentKey;
+        keys.add(currentKey);
+        containers.add(temp);// TODO repairAfterLazy()?
+        temp.clear();
+      } else {
+        Container nextContainer = bitmap.highLowContainer.values[oc.containerIndex].inot(1, 2);
+        if (strategy.negateFirst()) {
+          nextContainer.inot(0, 1 << 16);
+        }
+        Container or = temp.lazyIOR(nextContainer);
+        if (or != temp) {
+          temp = or;
+        }
+      }
+      if (oc.containerIndex < endIndexes[oc.bitmapIndex]) {
+        char nextKey = bitmap.highLowContainer.keys[oc.containerIndex];
+        Container nextContainer = bitmap.highLowContainer.values[oc.containerIndex];
+        oc.next(nextKey, strategy.ranker.getRank(nextContainer));
+        accumulated.add(oc);
+      }
+    }
+    if (!temp.isEmpty()) {
+      if (!strategy.negateFirst()) {
+        temp.iand(new RunContainer(0, maxIndex));
+      }
+      keys.add(currentKey);
+      containers.add(temp);// TODO repairAfterLazy()?
+    }
+
+    RoaringArray ra = new RoaringArray(
+        asArrayOfChars(keys),
+        containers.toArray(new Container[0]),
+        containers.size());
+    return new RoaringBitmap(ra);
+  }
+
+  private static char[] asArrayOfChars(List<Character> list) {
+    char[] result = new char[list.size()];
+    for (int i = 0; i < list.size(); i++) {
+      result[i] = list.get(i);
     }
     return result;
   }
 
-  public static RoaringBitmap rangeAndNot2(long min, long max, RoaringBitmap[] bitmaps) {
-    RoaringBitmap union = new RoaringBitmap();
-    for (RoaringBitmap bitmap : bitmaps) {
-      union.or(bitmap);
-    }
-    RoaringBitmap result = new RoaringBitmap();
-    result.add(min, max);
-    result.andNot(union);
-    return result;
+  private static RoaringBitmap workShyAndNot(long min, long max, WorkShyOrStrategy strategy, RoaringBitmap[] bitmaps) {
+    // TODO missing code
+    return null;
+  }
+  private static RoaringBitmap workShyAndNotKeysOnBitmap(long min, long max, WorkShyOrStrategy strategy, RoaringBitmap[] bitmaps) {
+    // TODO missing code
+    return null;
   }
 
   /**
@@ -403,11 +565,12 @@ public final class FastAggregation {
    * @param bitmaps the inputs
    * @return the difference of one bitmap with set of bitmaps
    */
-  public static RoaringBitmap workShyAndNot(long[] buffer, RoaringBitmap  minuend, RoaringBitmap... bitmaps) {
+  // FIXME separate implementation for workShyAndNot
+  public static RoaringBitmap workShyAndNot(long[] buffer, RoaringBitmap minuend, RoaringBitmap... bitmaps) {
     return workShyAnd(buffer, minuend, true, bitmaps);
   }
 
-  private static RoaringBitmap workShyAnd(long[] buffer, RoaringBitmap  minuend, boolean andNot, RoaringBitmap... bitmaps) {
+  private static RoaringBitmap workShyAnd(long[] buffer, RoaringBitmap minuend, boolean andNot, RoaringBitmap... bitmaps) {
     long[] words = buffer;
     boolean isMinuendPresent = minuend == null;
     int offset = isMinuendPresent ? 1 : 0;
@@ -419,7 +582,7 @@ public final class FastAggregation {
     int numContainers = first.highLowContainer.size;
     for (int i = offset; i < bitmaps.length && numContainers > 0; ++i) {
       numContainers = Util.bitmapAndArray(words,
-              bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
+          bitmaps[i].highLowContainer.keys, bitmaps[i].highLowContainer.size, andNot);
     }
     if (numContainers == 0) {
       return new RoaringBitmap();
@@ -429,13 +592,13 @@ public final class FastAggregation {
     int pos = 0;
     for (long word : words) {
       while (word != 0L) {
-        keys[pos++] = (char)(base + Long.numberOfTrailingZeros(word));
+        keys[pos++] = (char) (base + Long.numberOfTrailingZeros(word));
         word &= (word - 1);
       }
       base += 64;
     }
     Container[][] containers = new Container[numContainers][bitmaps.length];
-    for (int i = 0; i < bitmaps.length; ++i) {
+    for (int i = offset; i < bitmaps.length; ++i) {
       RoaringBitmap bitmap = bitmaps[i];
       int position = 0;
       for (int j = 0; j < bitmap.highLowContainer.size; ++j) {
@@ -917,4 +1080,116 @@ public final class FastAggregation {
 
   }
 
+  private static class OrderedContainer implements Comparable {
+    private final int bitmapIndex;
+    private char key;
+    private int containerIndex;
+    private int rank;
+
+    private OrderedContainer(char key, int bitmapIndex, int containerIndex, int rank) {
+      this.key = key;
+      this.bitmapIndex = bitmapIndex;
+      this.containerIndex = containerIndex;
+      this.rank = rank;
+    }
+
+    @Override
+    public int compareTo(Object o) {
+      if (o instanceof OrderedContainer) {
+        OrderedContainer cr = (OrderedContainer) o;
+        if (key < cr.key) {
+          return -1;
+        } else if (key > cr.key) {
+          return 1;
+        }
+        if (rank < cr.rank) { // higher ranks come first
+          return 1;
+        }
+        if (rank > cr.rank) {
+          return -1;
+        }
+      }
+      return 0;
+    }
+
+    public void next(char key, int rank) {
+      this.key = key;
+      this.rank = rank;
+      containerIndex++;
+    }
+  }
+
+  public static class WorkShyOrStrategy {
+    public WorkShyOrStrategy(Algorithm algorithm) {
+      this.algorithm = algorithm;
+      this.ranker = algorithm == Algorithm.ON_RANGE_APPLY_AND_NOT
+          ? RUN_THEN_ARRAY_THEN_BITMAP_HUGE_CONTAINER_FIRST
+          : RUN_THEN_ARRAY_THEN_BITMAP_SMALL_CONTAINER_FIRST;
+    }
+
+    public WorkShyOrStrategy(Algorithm algorithm, ContainerRanker ranker) {
+      this.algorithm = algorithm;
+      this.ranker = ranker;
+    }
+
+    public ContainerRanker getRanker() {
+      return ranker;
+    }
+
+
+    public enum Algorithm {
+      OR_THEN_NOT_IN_RANGE,
+      ON_RANGE_APPLY_AND_NOT,
+      NEGATE_FIRST_OR_THEN_NOT_IN_RANGE,
+
+      // TODO add missing algorithm variants
+      OR_THEN_NOT_IN_RANGE_KEYS_ON_BITMAP,
+      ON_RANGE_APPLY_AND_NOT_KEYS_ON_BITMAP,
+      NEGATE_FIRST_OR_THEN_NOT_IN_RANGE_KEYS_ON_BITMAP
+      ;
+    }
+
+    ;
+    private final ContainerRanker ranker;
+    private final Algorithm algorithm;
+
+    public boolean negateFirst() {
+      return this.algorithm == Algorithm.NEGATE_FIRST_OR_THEN_NOT_IN_RANGE;
+    }
+  }
+
+  public static WorkShyOrStrategy DEFAULT_RANGE_AND_NOT_STRATEGY =
+      new WorkShyOrStrategy(Algorithm.ON_RANGE_APPLY_AND_NOT);
+
+  public interface ContainerRanker {
+    int getRank(Container container);
+  }
+  public static ContainerRanker RUN_THEN_ARRAY_THEN_BITMAP_HUGE_CONTAINER_FIRST =
+      new ContainerRanker() {
+        @Override
+        public int getRank(Container container) {
+            if (container instanceof RunContainer) {
+              // we intentionally avoid computing cardinality as it is not cheap
+              return 1000_000;
+            } else if (container instanceof ArrayContainer) {
+              return  500_000 + container.getCardinality();
+            } else { // BitmapContainer
+              return  container.getCardinality();
+            }
+          }
+        };
+  public static ContainerRanker RUN_THEN_ARRAY_THEN_BITMAP_SMALL_CONTAINER_FIRST =
+      new ContainerRanker() {
+        @Override
+        public int getRank(Container container) {
+          if (container instanceof RunContainer) {
+            // we intentionally avoid computing cardinality as it is not cheap
+            return 1000_000;
+          } else if (container instanceof ArrayContainer) {
+            return  500_000 - container.getCardinality();
+          } else { // BitmapContainer
+            return  -container.getCardinality();
+          }
+        }
+      };
 }
