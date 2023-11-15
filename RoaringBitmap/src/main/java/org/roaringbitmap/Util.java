@@ -497,20 +497,6 @@ public final class Util {
    * @return the size of the intersection, i.e. how many bits still set in the bitmap
    */
   public static int intersectArrayIntoBitmap(long[] bitmap, char[] array, int length) {
-    return bitmapAndArray(bitmap, array, length, false);
-  }
-
-  /**
-   * Intersects the bitmap with the array if {@code andNot} is true, otherwise computes difference
-   * of them.
-   *
-   * @param bitmap the bitmap, modified
-   * @param array  the array, not modified
-   * @param length how much of the array to consume
-   * @param andNot trigger between intersection and difference
-   * @return the size of the rest, i.e. how many bits still set in the bitmap
-   */
-  static int bitmapAndArray(long[] bitmap, char[] array, int length, boolean andNot) {
     int lastWordIndex = 0;
     int wordIndex = 0;
     long word = 0L;
@@ -518,7 +504,7 @@ public final class Util {
     for (int i = 0; i < length; ++i) {
       wordIndex = array[i] >>> 6;
       if (wordIndex != lastWordIndex) {
-        bitmap[lastWordIndex] &= andNot ? ~word : word;
+        bitmap[lastWordIndex] &= word;
         cardinality += Long.bitCount(bitmap[lastWordIndex]);
         word = 0L;
         Arrays.fill(bitmap, lastWordIndex + 1, wordIndex, 0L);
@@ -527,7 +513,7 @@ public final class Util {
       word |= 1L << array[i];
     }
     if (word != 0L) {
-      bitmap[wordIndex] &= andNot ? ~word : word;
+      bitmap[wordIndex] &= word;
       cardinality += Long.bitCount(bitmap[lastWordIndex]);
     }
     if (wordIndex < bitmap.length) {
