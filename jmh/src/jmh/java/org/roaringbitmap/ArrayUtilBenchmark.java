@@ -5,10 +5,10 @@ import org.roaringbitmap.ArrayUtil;
 
 import java.util.concurrent.TimeUnit;
 
-@BenchmarkMode(Mode.AverageTime)
+@BenchmarkMode(Mode.Throughput)
 @Warmup(iterations = 3, timeUnit = TimeUnit.MILLISECONDS, time = 1000)
 @Measurement(iterations = 5, timeUnit = TimeUnit.MILLISECONDS, time = 1000)
-@OutputTimeUnit(TimeUnit.NANOSECONDS)
+@OutputTimeUnit(TimeUnit.MILLISECONDS)
 @State(Scope.Benchmark)
 public class ArrayUtilBenchmark {
   long[] array;
