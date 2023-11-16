@@ -1172,17 +1172,13 @@ public final class Util {
     }
     int[] copy = new int[data.length];
     if (sortLow) {
-      for (int i = 1; i < low.length; ++i) {
-        low[i] += low[i - 1];
-      }
+      System.arraycopy(low, 1, low, 0, low.length - 1);
       for (int value : data) {
         copy[low[(value >>> 16) & 0xFF]++] = value;
       }
     }
     if (sortHigh) {
-      for (int i = 1; i < high.length; ++i) {
-        high[i] += high[i - 1];
-      }
+      System.arraycopy(high, 1, high, 0, high.length - 1);
       if (sortLow) {
         for (int value : copy) {
           data[high[value >>> 24]++] = value;
