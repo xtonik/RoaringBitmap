@@ -470,6 +470,7 @@ public final class MappeableBitmapContainer extends MappeableContainer implement
       }
 
     } else {
+      // dead code & numberOfTrailingZeros -> numberOfLeadingZeros
       int len = this.bitmap.limit();
       int base = 0;
       for (int k = 0; k < len; ++k) {
