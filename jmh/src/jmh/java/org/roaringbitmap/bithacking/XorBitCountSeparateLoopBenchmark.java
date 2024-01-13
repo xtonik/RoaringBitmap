@@ -77,7 +77,7 @@ public class XorBitCountSeparateLoopBenchmark {
       array3[i] = array1[i] ^ array2[i];
     }
     for (int i = 0; i < array1.length; i++) {
-      result += Long.bitCount(array1[i] ^ array2[i]);
+      result += Long.bitCount(array3[i]);
     }
     return result;
   }
@@ -88,7 +88,7 @@ public class XorBitCountSeparateLoopBenchmark {
       array3[i] = array2[i] ^ array3[i];
     }
     for (int i = 0; i < array2.length; i++) {
-      result += Long.bitCount(array2[i] ^ array3[i]);
+      result += Long.bitCount(array3[i]);
     }
     return result;
   }
@@ -99,14 +99,14 @@ public class XorBitCountSeparateLoopBenchmark {
       array3[i] = array1[i] ^ array2[i];
     }
     for (int i = 0; i < array1.length - 7; i += 8) {
-      result += (Long.bitCount(array1[i] ^ array2[i]))
-          + (Long.bitCount(array1[i + 1] ^ array2[i + 1]))
-          + (Long.bitCount(array1[i + 2] ^ array2[i + 2]))
-          + (Long.bitCount(array1[i + 3] ^ array2[i + 3]))
-          + (Long.bitCount(array1[i + 4] ^ array2[i + 4]))
-          + (Long.bitCount(array1[i + 5] ^ array2[i + 5]))
-          + (Long.bitCount(array1[i + 6] ^ array2[i + 6]))
-          + (Long.bitCount(array1[i + 7] ^ array2[i + 7]));
+      result += (Long.bitCount(array3[i]))
+          + (Long.bitCount(array3[i + 1]))
+          + (Long.bitCount(array3[i + 2]))
+          + (Long.bitCount(array3[i + 3]))
+          + (Long.bitCount(array3[i + 4]))
+          + (Long.bitCount(array3[i + 5]))
+          + (Long.bitCount(array3[i + 6]))
+          + (Long.bitCount(array3[i + 7]));
     }
     return result;
   }
