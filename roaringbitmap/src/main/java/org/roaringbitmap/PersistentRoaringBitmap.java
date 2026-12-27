@@ -527,8 +527,7 @@ public final class PersistentRoaringBitmap
   @Override
   public void add(long rangeStart, long rangeEnd) {
     rangeSanityCheck(rangeStart, rangeEnd);
-    if (rangeStart >= rangeEnd
-        || view.rangeCardinality(rangeStart, rangeEnd) == rangeEnd - rangeStart) {
+    if (rangeStart >= rangeEnd || view.contains(rangeStart, rangeEnd)) {
       return;
     }
     unlend();
@@ -771,8 +770,7 @@ public final class PersistentRoaringBitmap
    * @return whether the range is non-empty and every value in it is present
    */
   public boolean contains(long minimum, long supremum) {
-    rangeSanityCheck(minimum, supremum);
-    return supremum > minimum && view.rangeCardinality(minimum, supremum) == supremum - minimum;
+    return view.contains(minimum, supremum);
   }
 
   /**
