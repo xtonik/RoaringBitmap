@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.roaringbitmap.PersistentRoaringBitmap.Operation.*;
+
+import org.roaringbitmap.PersistentRoaringBitmap.Operation;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -235,11 +238,6 @@ final class PersistentRoaringBitmapChecks {
   static final class Model {
     static final Model EMPTY = new Model(new long[0]);
 
-    private static final int OR = 0;
-    private static final int AND = 1;
-    private static final int XOR = 2;
-    private static final int ANDNOT = 3;
-
     private final long[] bounds;
 
     private Model(long[] bounds) {
@@ -313,7 +311,7 @@ final class PersistentRoaringBitmapChecks {
       return andNot(range(value, value + 1));
     }
 
-    private Model combine(Model other, int op) {
+    private Model combine(Model other, Operation op) {
       long[] a = bounds;
       long[] b = other.bounds;
       long[] out = new long[a.length + b.length];
@@ -345,8 +343,11 @@ final class PersistentRoaringBitmapChecks {
           case XOR:
             now = inA != inB;
             break;
-          default:
+          case ANDNOT:
             now = inA && !inB;
+            break;
+          default:
+            throw new RuntimeException("Unknown operation: " + op);
         }
         if (now != in) {
           out[n++] = point;

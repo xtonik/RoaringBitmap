@@ -4,6 +4,8 @@
 
 package org.roaringbitmap;
 
+import static org.roaringbitmap.PersistentRoaringBitmap.Operation.*;
+
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
@@ -91,10 +93,34 @@ import java.util.Iterator;
 public final class PersistentRoaringBitmap
     implements ImmutableBitmapDataProvider, BitmapDataProvider, Iterable<Integer>, Cloneable {
 
-  private static final int OR = 0;
-  private static final int AND = 1;
-  private static final int XOR = 2;
-  private static final int ANDNOT = 3;
+  enum Operation {
+    OR {
+      @Override
+      Container combine(Container c1, Container c2) {
+        return c1.or(c2);
+      }
+    },
+    AND {
+      @Override
+      Container combine(Container c1, Container c2) {
+        return c1.and(c2);
+      }
+    },
+    XOR {
+      @Override
+      Container combine(Container c1, Container c2) {
+        return c1.xor(c2);
+      }
+    },
+    ANDNOT {
+      @Override
+      Container combine(Container c1, Container c2) {
+        return c1.andNot(c2);
+      }
+    };
+
+    abstract Container combine(Container c1, Container c2);
+  }
 
   /*
    * Ownership. A slot is shared if lent || shared[slot], and owned otherwise.
@@ -285,7 +311,7 @@ public final class PersistentRoaringBitmap
    * container method is called with the same container twice.
    */
   private static PersistentRoaringBitmap merge(
-      PersistentRoaringBitmap x1, PersistentRoaringBitmap x2, int op) {
+      PersistentRoaringBitmap x1, PersistentRoaringBitmap x2, Operation op) {
     if (x1 == x2) {
       return op == OR || op == AND ? x1.clone() : new PersistentRoaringBitmap();
     }
@@ -338,7 +364,7 @@ public final class PersistentRoaringBitmap
           c = c1;
           flags[size] = true;
         } else {
-          c = combine(c1, c2, op);
+          c = op.combine(c1, c2);
           if (c.isEmpty()) {
             continue;
           }
@@ -369,19 +395,6 @@ public final class PersistentRoaringBitmap
       x2.lent = true;
     }
     return new PersistentRoaringBitmap(new RoaringArray(keys, values, size), flags, false);
-  }
-
-  private static Container combine(Container c1, Container c2, int op) {
-    switch (op) {
-      case OR:
-        return c1.or(c2);
-      case AND:
-        return c1.and(c2);
-      case XOR:
-        return c1.xor(c2);
-      default:
-        return c1.andNot(c2);
-    }
   }
 
   private static int borrowTail(

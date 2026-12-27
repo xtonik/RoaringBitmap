@@ -6,6 +6,7 @@ import static org.roaringbitmap.PersistentRoaringBitmapChecks.UNIVERSE;
 import static org.roaringbitmap.PersistentRoaringBitmapChecks.assertOwnership;
 import static org.roaringbitmap.PersistentRoaringBitmapChecks.assertValues;
 
+import org.roaringbitmap.PersistentRoaringBitmap.Operation;
 import org.roaringbitmap.PersistentRoaringBitmapChecks.Model;
 
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,8 @@ public class PersistentRoaringBitmapModelTest {
 
   private static final int STEPS = Integer.getInteger("persistent.walk.steps", 1_000);
   private static final int SEEDS = Integer.getInteger("persistent.walk.seeds", 16);
+
+  private static final Operation[] OPERATIONS = Operation.values();
 
   /** Few keys, so that writes regularly meet shared containers, on both sides of 2^31. */
   private static final int[] KEYS = {0, 1, 2, 3, 4, 0x7FFF, 0x8000, 0x8001, 0xFFFF};
@@ -196,19 +199,22 @@ public class PersistentRoaringBitmapModelTest {
       } else if (choice < 83) {
         PersistentRoaringBitmap y = pool.get(j);
         Model other = models.get(j);
-        switch (random.nextInt(4)) {
-          case 0:
+        Operation op = OPERATIONS[random.nextInt(4)];
+        switch (op) {
+          case OR:
             set(k, PersistentRoaringBitmap.or(x, y), model.or(other));
             return "or(" + i + ", " + j + ") into " + k;
-          case 1:
+          case AND:
             set(k, PersistentRoaringBitmap.and(x, y), model.and(other));
             return "and(" + i + ", " + j + ") into " + k;
-          case 2:
+          case XOR:
             set(k, PersistentRoaringBitmap.xor(x, y), model.xor(other));
             return "xor(" + i + ", " + j + ") into " + k;
-          default:
+          case ANDNOT:
             set(k, PersistentRoaringBitmap.andNot(x, y), model.andNot(other));
             return "andNot(" + i + ", " + j + ") into " + k;
+          default:
+            throw new RuntimeException("Unknown operation: " + op);
         }
       } else if (choice < 88) {
         long cardinality = model.cardinality();

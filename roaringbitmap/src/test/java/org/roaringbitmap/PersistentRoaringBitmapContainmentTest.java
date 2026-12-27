@@ -151,7 +151,7 @@ public class PersistentRoaringBitmapContainmentTest {
     for (Field field : type.getDeclaredFields()) {
       assertTrue(Modifier.isPrivate(field.getModifiers()), field.getName());
     }
-    assertEquals(0, type.getDeclaredClasses().length);
+    assertEquals(1, type.getDeclaredClasses().length);
   }
 
   @Test
@@ -195,10 +195,90 @@ public class PersistentRoaringBitmapContainmentTest {
         "PersistentRoaringBitmap references other members: review them, then update REVIEWED");
   }
 
-  /** The members of the OWNERS types that a class file references, from its constant pool. */
+  /** The members of the OWNERS types that a class file (and its nested classes) references. */
   static TreeSet<String> referencedMembers(Class<?> type) throws IOException {
-    try (DataInputStream in =
-        new DataInputStream(type.getResourceAsStream(type.getSimpleName() + ".class"))) {
+    TreeSet<String> members = new TreeSet<>();
+    String prefix = type.getSimpleName();
+    try {
+      java.nio.file.Path dir =
+          java.nio.file.Paths.get(type.getResource(prefix + ".class").toURI()).getParent();
+      try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(dir)) {
+        for (java.nio.file.Path file : (Iterable<java.nio.file.Path>) files::iterator) {
+          String fileName = file.getFileName().toString();
+          if (fileName.equals(prefix + ".class")
+              || (fileName.startsWith(prefix + "$") && fileName.endsWith(".class"))) {
+            try (DataInputStream in =
+                new DataInputStream(java.nio.file.Files.newInputStream(file))) {
+              collectFromConstantPool(in, members);
+            }
+          }
+        }
+      }
+    } catch (java.net.URISyntaxException e) {
+      throw new IOException(e);
+    }
+    return members;
+  }
+
+  private static void collectFromConstantPool(DataInputStream in, TreeSet<String> members)
+      throws IOException {
+    in.readInt(); // magic
+    in.readUnsignedShort(); // minor version
+    in.readUnsignedShort(); // major version
+    int count = in.readUnsignedShort();
+    int[] tags = new int[count];
+    String[] utf = new String[count];
+    int[][] refs = new int[count][];
+    for (int i = 1; i < count; i++) {
+      tags[i] = in.readUnsignedByte();
+      switch (tags[i]) {
+        case 1: // Utf8
+          utf[i] = in.readUTF();
+          break;
+        case 3: // Integer
+        case 4: // Float
+          in.readInt();
+          break;
+        case 5: // Long
+        case 6: // Double
+          in.readLong();
+          i++; // takes two entries
+          break;
+        case 7: // Class
+        case 8: // String
+        case 16: // MethodType
+        case 19: // Module
+        case 20: // Package
+          refs[i] = new int[] {in.readUnsignedShort()};
+          break;
+        case 15: // MethodHandle
+          in.readUnsignedByte();
+          in.readUnsignedShort();
+          break;
+        default: // Fieldref, Methodref, InterfaceMethodref, NameAndType, Dynamic, InvokeDynamic
+          refs[i] = new int[] {in.readUnsignedShort(), in.readUnsignedShort()};
+      }
+    }
+    for (int i = 1; i < count; i++) {
+      if (tags[i] == 9 || tags[i] == 10 || tags[i] == 11) {
+        String owner = utf[refs[refs[i][0]][0]];
+        int[] nameAndType = refs[refs[i][1]];
+        if (OWNERS.contains(owner)) {
+          members.add(
+              owner.substring(owner.lastIndexOf('/') + 1)
+                  + "."
+                  + utf[nameAndType[0]]
+                  + ":"
+                  + utf[nameAndType[1]]);
+        }
+      }
+    }
+  }
+
+  private static void collectReferencedMembers(Class<?> type, TreeSet<String> members)
+      throws IOException {
+    String resource = "/" + type.getName().replace('.', '/') + ".class";
+    try (DataInputStream in = new DataInputStream(type.getResourceAsStream(resource))) {
       in.readInt(); // magic
       in.readUnsignedShort(); // minor version
       in.readUnsignedShort(); // major version
@@ -236,7 +316,6 @@ public class PersistentRoaringBitmapContainmentTest {
             refs[i] = new int[] {in.readUnsignedShort(), in.readUnsignedShort()};
         }
       }
-      TreeSet<String> members = new TreeSet<>();
       for (int i = 1; i < count; i++) {
         if (tags[i] == 9 || tags[i] == 10 || tags[i] == 11) {
           String owner = utf[refs[refs[i][0]][0]];
@@ -251,7 +330,9 @@ public class PersistentRoaringBitmapContainmentTest {
           }
         }
       }
-      return members;
+    }
+    for (Class<?> nested : type.getDeclaredClasses()) {
+      collectReferencedMembers(nested, members);
     }
   }
 
