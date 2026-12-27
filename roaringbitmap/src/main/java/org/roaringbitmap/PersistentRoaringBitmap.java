@@ -567,6 +567,42 @@ public final class PersistentRoaringBitmap
     }
   }
 
+  /** Returns first present value in the range [rangeStart, rangeEnd).
+   *
+   * @param rangeStart range start, inclusive
+   * @param rangeEnd range end, exclusive
+   * @return position of first present value, otherwise -1
+   */
+  public long firstValueInRange(long rangeStart, long rangeEnd) {
+    if (rangeStart >= rangeEnd) {
+      return -1L;
+    }
+    char hbStart = Util.highbits((int) rangeStart);
+    char lbStart = Util.lowbits((int) rangeStart);
+    char hbLast = Util.highbits((int) (rangeEnd - 1));
+    char lbLast = Util.lowbits((int) (rangeEnd - 1));
+
+    int pos = view.highLowContainer.advanceUntil(hbStart, -1);
+
+    while (pos < view.highLowContainer.size()) {
+      int key = view.highLowContainer.getKeyAtIndex(pos);
+      if (key > hbLast) {
+        return -1L;
+      }
+
+      Container c = view.highLowContainer.getContainerAtIndex(pos);
+      char start = (key == hbStart) ? lbStart : 0;
+      int end = (key == hbLast) ? lbLast : 65535;
+
+      int firstLow = c.nextValue(start);
+      if (firstLow != -1 && firstLow <= end) {
+        return ((long) key << 16) | firstLow;
+      }
+      pos++;
+    }
+    return -1L;
+  }
+
   /**
    * Removes all values in [rangeStart, rangeEnd). A shared container that loses all its values is
    * dropped without being copied.
@@ -576,7 +612,8 @@ public final class PersistentRoaringBitmap
    */
   public void remove(long rangeStart, long rangeEnd) {
     rangeSanityCheck(rangeStart, rangeEnd);
-    if (rangeStart >= rangeEnd || !view.intersects(rangeStart, rangeEnd)) {
+    rangeStart = firstValueInRange(rangeStart, rangeEnd);
+    if (rangeStart == -1L) {
       return;
     }
     unlend();

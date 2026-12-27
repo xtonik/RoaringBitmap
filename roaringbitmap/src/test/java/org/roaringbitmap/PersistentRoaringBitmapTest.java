@@ -675,4 +675,91 @@ public class PersistentRoaringBitmapTest {
     assertSameInstances(instances, original, "runOptimize on shared RunContainer");
     assertSameInstances(instances, copy, "runOptimize on shared RunContainer");
   }
+
+  @Test
+  public void firstValueInRangeBoundaries() {
+    PersistentRoaringBitmap empty = new PersistentRoaringBitmap();
+    assertEquals(-1L, empty.firstValueInRange(0, 1L << 32));
+
+    PersistentRoaringBitmap basic = PersistentRoaringBitmap.bitmapOf(10, 20, 65535, 65536);
+    assertEquals(-1L, basic.firstValueInRange(10, 10),
+        "empty interval");
+    assertEquals(-1L, basic.firstValueInRange(20, 10),
+        "reverser interval");
+    assertEquals(10L, basic.firstValueInRange(10, 11),
+        "rangeStart inclusivity");
+    assertEquals(-1L, basic.firstValueInRange(0, 10),
+        "rangeEnd exclusivity");
+    assertEquals(-1L, basic.firstValueInRange(11, 20),
+        "space between present values");
+    assertEquals(65535L, basic.firstValueInRange(21, 65536),
+        "step to next container");
+    assertEquals(65536L, basic.firstValueInRange(65536, 65537),
+        "last value in the container");
+  }
+
+  @Test
+  public void firstValueInRangeContainersAndHighValues() {
+    PersistentRoaringBitmap mixed = new PersistentRoaringBitmap();
+    long runOffset = 1L << 16;
+    long bitmapOffset = 2L << 16;
+    long highVal = (1L << 31) + 500;
+    long maxUnsigned = (1L << 32) - 1;
+
+    mixed.add(5, 100);
+    mixed.add(runOffset + 10, runOffset + 5000);
+    for (int i = 0; i < 10000; i += 2) {
+      mixed.add((int) (bitmapOffset + i));
+    }
+    mixed.add((int) highVal);
+    mixed.add((int) maxUnsigned);
+    mixed.runOptimize();
+
+    assertEquals(6L, mixed.firstValueInRange(6, 200),
+        "array container");
+    assertEquals(runOffset + 2500,
+        mixed.firstValueInRange(runOffset + 2500, runOffset + 3000),
+        "run container");
+    assertEquals(bitmapOffset + 102,
+        mixed.firstValueInRange(bitmapOffset + 101, bitmapOffset + 200),
+        "bitmap container");
+    assertEquals(-1L, mixed.firstValueInRange(bitmapOffset + 10000, highVal),
+        "huge space through empty containers");
+    assertEquals(highVal, mixed.firstValueInRange(1L << 31, highVal + 1),
+        "rangeEnd greater than Integer.MAX_VALUE");
+    assertEquals(maxUnsigned, mixed.firstValueInRange(maxUnsigned, 1L << 32),
+        "rangeEnd equal to Integer.MAX_VALUE");
+  }
+
+  @Test
+  public void firstValueInRangeRandomized() {
+    SplittableRandom random = new SplittableRandom(12345L);
+    PersistentRoaringBitmap mixed = new PersistentRoaringBitmap();
+
+    for (int i = 0; i < 300; i++) {
+      int base = random.nextInt(50) << 16;
+      if (i % 3 == 0) {
+        int start = random.nextInt(60000);
+        mixed.add((long) base + start, (long) base + start + random.nextInt(500));
+      } else {
+        mixed.add(base + random.nextInt(65536));
+      }
+    }
+    mixed.add(-100);
+    mixed.add(-1);
+    mixed.runOptimize();
+
+    for (int q = 0; q < 2000; q++) {
+      long a = random.nextLong(0, 1L << 32);
+      long b = random.nextLong(0, 1L << 32);
+      long start = Math.min(a, b);
+      long end = Math.max(a, b);
+
+      long refNext = mixed.nextValue((int) start);
+      long expected = (refNext != -1 && refNext < end) ? refNext : -1L;
+
+      assertEquals(expected, mixed.firstValueInRange(start, end),
+          "Mismatch for range [" + start + ", " + end + ")");
+    }
+  }
 }
